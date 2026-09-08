@@ -14,7 +14,6 @@ from payments.service import (
     authorize_payment,
     create_bank_challenge,
     mandate_chain,
-    record_consent,
     record_trust,
     verify_bank_challenge,
 )
@@ -26,23 +25,30 @@ trust_router = APIRouter(prefix="/trust", tags=["trust"])
 
 
 class BankChallengeRequest(BaseModel):
-    consumer_id: str
-    cart_hash: str
+    consumer_id: str = Field(min_length=1, max_length=64)
+    cart_hash: str = Field(min_length=1, max_length=128)
     amount_cents: int = Field(gt=0)
-    currency: str = "SGD"
-    merchant_id: str
-    session_id: str | None = None
+    currency: str = Field(default="SGD", min_length=3, max_length=3)
+    merchant_id: str = Field(min_length=1, max_length=64)
+    session_id: str = Field(min_length=1, max_length=64)
 
 
 class BankVerifyRequest(BaseModel):
-    challenge_id: str
-    code: str
-    session_id: str | None = None
+    challenge_id: str = Field(min_length=1, max_length=64)
+    code: str = Field(min_length=1, max_length=20)
+    session_id: str = Field(min_length=1, max_length=64)
 
 
-class ConsentRequest(BaseModel):
-    session_id: str
-    cart_id: str
+def _challenge_cart(session_id: str, cart_hash: str, *, must_be_consented: bool = False):
+    query = (
+        "SELECT c.*,s.consumer_id FROM carts c JOIN sessions s ON s.session_id=c.session_id "
+        "WHERE c.session_id=? AND c.cart_hash=? AND c.status='consented'"
+        if must_be_consented
+        else "SELECT c.*,s.consumer_id FROM carts c JOIN sessions s ON s.session_id=c.session_id "
+        "WHERE c.session_id=? AND c.cart_hash=?"
+    )
+    with connect() as connection:
+        return connection.execute(query, (session_id, cart_hash)).fetchone()
 
 
 @bank_router.post("/challenge")
@@ -50,19 +56,35 @@ def bank_challenge(
     body: BankChallengeRequest,
     x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
 ) -> dict[str, Any]:
-    # session_id here only names a trust log to write into. Without this check anyone could
-    # append entries to another shopper's audit trail - the record the demo asks judges to
-    # trust - so naming a session requires holding it.
-    if body.session_id:
-        assert_session(body.session_id, x_session_token)
-    response = create_bank_challenge(**body.model_dump(exclude={"session_id"}))
-    if body.session_id:
-        record_trust(
-            body.session_id,
-            "issuer",
-            "Bank verification requested",
-            detail={"challenge_id": response["challenge_id"]},
+    assert_session(body.session_id, x_session_token)
+    cart = _challenge_cart(body.session_id, body.cart_hash, must_be_consented=True)
+    if not cart or any(
+        (
+            cart["consumer_id"] != body.consumer_id,
+            cart["total_cents"] != body.amount_cents,
+            cart["currency"] != body.currency,
+            cart["merchant_id"] != body.merchant_id,
         )
+    ):
+        raise api_error(
+            409,
+            "BANK_CONTEXT_MISMATCH",
+            "The bank challenge does not match this session's confirmed cart.",
+        )
+    response = create_bank_challenge(
+        session_id=body.session_id,
+        consumer_id=cart["consumer_id"],
+        cart_hash=cart["cart_hash"],
+        amount_cents=cart["total_cents"],
+        currency=cart["currency"],
+        merchant_id=cart["merchant_id"],
+    )
+    record_trust(
+        body.session_id,
+        "issuer",
+        "Bank verification requested",
+        detail={"challenge_id": response["challenge_id"]},
+    )
     return response
 
 
@@ -71,10 +93,23 @@ def bank_verify(
     body: BankVerifyRequest,
     x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
 ) -> dict[str, Any]:
-    if body.session_id:
-        assert_session(body.session_id, x_session_token)
+    assert_session(body.session_id, x_session_token)
+    with issuer_connect() as connection:
+        challenge = connection.execute(
+            "SELECT session_id,cart_hash FROM challenges WHERE challenge_id=?", (body.challenge_id,)
+        ).fetchone()
+    if not challenge:
+        raise api_error(404, "BANK_AUTH_DECLINED", "The bank challenge was not found.")
+    if challenge["session_id"] != body.session_id or not _challenge_cart(
+        body.session_id, challenge["cart_hash"], must_be_consented=True
+    ):
+        raise api_error(
+            403,
+            "BANK_CHALLENGE_FORBIDDEN",
+            "That bank challenge does not belong to this shopping session.",
+        )
     response = verify_bank_challenge(body.challenge_id, body.code)
-    if body.session_id and response["status"] == "approved":
+    if response["status"] == "approved":
         record_trust(
             body.session_id,
             "issuer",
@@ -85,31 +120,23 @@ def bank_verify(
 
 
 @bank_router.get("/token/{bank_token}")
-def bank_token_status(bank_token: str) -> dict[str, Any]:
+def bank_token_status(
+    bank_token: str,
+    session_id: str,
+    x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
+) -> dict[str, Any]:
+    assert_session(session_id, x_session_token)
     with issuer_connect() as connection:
         row = connection.execute(
-            "SELECT bank_token,issuer,eci,status,expires_at FROM issuer_tokens WHERE bank_token=?",
+            "SELECT bank_token,session_id,issuer,eci,cart_hash,status,expires_at FROM issuer_tokens "
+            "WHERE bank_token=?",
             (bank_token,),
         ).fetchone()
     if not row:
         raise api_error(404, "BANK_TOKEN_MISSING", "The bank token was not found.")
-    return dict(row)
-
-
-@pay_router.post("/consent")
-def consent(
-    body: ConsentRequest,
-    x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
-) -> dict[str, Any]:
-    """Undeclared duplicate of /agent/confirm - kept working, no longer unguarded.
-
-    This reached the same record_consent() with no session token and without the
-    human-confirmation check, so anyone who learned a session_id and cart_id could record
-    consent for that shopper. It has no callers in the app, the frontend or the contract;
-    it should probably be deleted, which is Y4's call to make.
-    """
-    assert_session(body.session_id, x_session_token)
-    return record_consent(body.session_id, body.cart_id)
+    if row["session_id"] != session_id or not _challenge_cart(session_id, row["cart_hash"]):
+        raise api_error(403, "BANK_TOKEN_FORBIDDEN", "That bank token is not yours.")
+    return {key: row[key] for key in ("bank_token", "issuer", "eci", "status", "expires_at")}
 
 
 @pay_router.post("/authorize")

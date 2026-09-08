@@ -747,3 +747,33 @@ TypeScript and the Vite production build pass. Browser verification confirmed tw
 each at the source's exact aspect ratio, both with accessible name `Visa`, and zero remaining
 leaf text nodes whose exact content is `VISA`. Ordinary copy and product names such as “Visa
 Secure” remain sentence-case text rather than being misused as logo replacements.
+
+---
+
+## 2026-09-08 — Public-demo security release gate
+
+**Target:** T+243:45 post-event hosting review. The decision boundary is a synthetic public demo,
+not real commerce or cardholder data.
+
+**Result: green for the repository-level gate.** Ruff is clean; `216 passed in 77.82s`; the Vite
+production build compiles 1,604 modules; and all `27` Playwright journeys pass in an isolated,
+freshly seeded stack. The browser run includes checkout, bank verification, merchant onboarding
+and CRM, tenant isolation, mobile layouts, and the cross-origin widget. No OpenAI/Visa/SMTP call was
+made and API-credit spend was **$0**.
+
+Security-specific evidence:
+
+- `npm audit` reports zero known vulnerabilities across production and development dependencies.
+- `pip-audit` reports no known vulnerabilities in the frozen Python runtime dependency set.
+- Official Gitleaks `v8.30.1` scanned all 60 commits and found no secret; its downloaded Windows
+  archive matched the published SHA-256 checksum.
+- Bandit reports zero high and zero medium findings. Eight low findings remain: five runtime
+  assertions and three explicit non-shell subprocess/static-analysis warnings in development code.
+- Production configuration, allowed/refused CORS, response headers, request-size enforcement,
+  test-card-only handling, bank context tampering, identical-cart cross-session challenge theft,
+  challenge replay, and token visibility all have regression coverage.
+
+The repository gate cannot certify an unprovided deployment hostname. TLS termination, proxy-header
+trust, static-host response headers, edge rate limits, private persistent storage, backup restore,
+and an external DAST/header/TLS scan remain mandatory after a real URL exists. See
+[`deployment-security.md`](deployment-security.md).

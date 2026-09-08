@@ -263,9 +263,9 @@ transaction and mints a token bound to it.
 
 | Method | Path | Request | Response | Errors |
 |---|---|---|---|---|
-| POST | `/bank/challenge` | `{consumer_id, cart_hash, amount_cents, currency, merchant_id}` | `{challenge_id, method:"otp"\|"app", masked_target:"•••• 8821", expires_at}` | 400, 404 |
-| POST | `/bank/verify` | `{challenge_id, code}` | `{status:"approved", bank_token, eci, issuer, expires_at}` **or** `{status:"declined", decline_code}` | 400, 404, 429 (after 3 wrong codes) |
-| GET | `/bank/token/{bank_token}` | — | `IssuerToken` (status only; never the binding secrets) | 404 |
+| POST | `/bank/challenge` | `{session_id, consumer_id, cart_hash, amount_cents, currency, merchant_id}` + session header. The server re-reads and authoritatively binds the already-consented cart | `{challenge_id, method:"otp"\|"app", masked_target:"•••• 8821", expires_at}` | 400, 404, 409 `BANK_CONTEXT_MISMATCH` |
+| POST | `/bank/verify` | `{session_id, challenge_id, code}` + session header | `{status:"approved", bank_token, eci, issuer, expires_at}` **or** `{status:"declined", decline_code}` | 400, 403 cross-session, 404, 409 replay, 429 (after 3 wrong codes) |
+| GET | `/bank/token/{bank_token}` | `session_id` query + session header | `IssuerToken` status fields only; never binding secrets | 403, 404 |
 
 **Rules `/pay/authorize` enforces on the token** — each one is a rehearsable demo refusal:
 
@@ -302,7 +302,7 @@ the issuer token no longer matches it. That is the property, and it is worth say
 |---|---|---|---|---|
 | POST | `/agent/session` | `{merchant_id?, category?, consumer_id, budget_cents?}` | `{session_id, intent_mandate_id, greeting, merchant:{name, accent_color, logo_url}}` | 400, 404 |
 | POST | `/agent/message` | `{session_id, text}` | **SSE** stream of `{type, data}` | 400, 404, 429 |
-| PUT | `/agent/session/{id}/card` | `{number, expiry_month, expiry_year, cvc, holder}` | `{brand, last4, expiry, holder}` — **the number is validated and dropped; only these four fields are stored** | 400 `CARD_INVALID` / `CARD_EXPIRED`, 404 |
+| PUT | `/agent/session/{id}/card` | `{number, expiry_month, expiry_year, cvc, holder}`; only the documented test PAN is allowed by default | `{brand, last4, expiry, holder}` — **the test number is validated and dropped; only these four fields are stored** | 400 `CARD_INVALID` / `CARD_EXPIRED` / `TEST_CARD_REQUIRED`, 404 |
 | PUT | `/agent/session/{id}/receipt-email` | `{email}` (null clears) | `{session_id, receipt_email}` | 400, 404 |
 | POST | `/agent/confirm` | `{session_id, cart_id, confirmation:{method,assertion?}, receipt_email?}` | `{status, transaction_id?, receipt?, decline_code?}` | 400, 404, 409 |
 
@@ -411,9 +411,10 @@ trust code; rejected because it would make Y3 wait on Y4 for every agent test.
 - **Money:** integer cents + `currency` (`"SGD"`). No floats anywhere near a price.
 - **Ports:** API **:8000** · web **:5173**. Nothing else listens.
 - **Env vars** (names only here; values only in each machine's local `.env`, mirrored into
-  `.env.example`): `OPENAI_API_KEY`, `OPENAI_MODEL`, `DEMO_MODE` (`0|1`), `DATABASE_URL`,
-  `AGENT_PRIVATE_KEY`, `AGENT_KID`, `PLATFORM_PRIVATE_KEY`, `TRUST_REGISTRY_PATH`,
-  `API_BASE_URL`, `VITE_API_BASE`, `SIGNATURE_ENFORCE` (`log|enforce`).
+  `.env.example`): `DEPLOYMENT_ENV`, `ALLOWED_HOSTS`, `CORS_ORIGINS`, `HTTPS_ONLY`,
+  `API_DOCS_ENABLED`, `MAX_REQUEST_BODY_BYTES`, `AUTO_SEED_DEMO`, `TEST_CARD_ONLY`,
+  `OPENAI_API_KEY`, `OPENAI_MODEL`, `DEMO_MODE`, `API_BASE_URL`, `WEB_BASE_URL`,
+  `VITE_API_BASE`, `AGENT_PRIVATE_KEY_PATH`, `AGENT_KID`, and `SIGNATURE_ENFORCE`.
 - **Seed/demo data:** `seed/merchants.json`, `seed/lumen_catalog.json`,
   `seed/sme_catalog.csv`, images in `web/public/static/products/`. `make reset` drops the SQLite
   file and reseeds in <5 s. **No runtime network calls except the LLM** — venue wifi is not a

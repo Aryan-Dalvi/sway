@@ -4,7 +4,7 @@ import json
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -18,8 +18,12 @@ from agent.guardian import (
 from agent.interpreter import PACK, interpret
 from agent.recommender import build_routine, deterministic_recommendation, phrase_routine
 from app.auth import (
+    AGENT_SESSION_TURN_LIMIT,
+    AGENT_TURN_LIMIT,
+    PUBLIC_SESSION_LIMIT,
     anonymous_consumer_id,
     assert_session,
+    check_rate_limit,
     consumer_from_token,
     new_secret,
     require_consumer,
@@ -30,6 +34,7 @@ from app.db import connect, json_load, transaction, utc_now
 from app.errors import api_error
 from app.ids import new_id
 from app.mailer import valid_email
+from app.settings import settings
 from merchant.router import catalog_digest, catalog_product, catalog_search
 from payments.cards import save_session_card
 from payments.service import (
@@ -130,8 +135,11 @@ def _session(session_id: str):
 @router.post("/session")
 def create_session(
     body: SessionRequest,
+    request: Request,
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
+    client_host = request.client.host if request.client else "-"
+    check_rate_limit(f"agent-session:{client_host}", PUBLIC_SESSION_LIMIT)
     if body.category != "skincare":
         raise api_error(400, "VALIDATION", "The Phase 0 agent supports skincare only.")
     with connect() as connection:
@@ -178,7 +186,7 @@ def create_session(
         "category_pack_id": PACK["id"],
         "greeting": PACK["greeting"],
         "budget_cents": body.budget_cents,
-        "payment_mode": "simulator",
+        "payment_mode": settings.payment_adapter,
     }
 
 
@@ -790,9 +798,13 @@ async def _turn(session_id: str, text: str) -> list[dict[str, Any]]:
 @router.post("/message")
 async def message(
     body: MessageRequest,
+    request: Request,
     x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
 ) -> StreamingResponse:
     assert_session(body.session_id, x_session_token)
+    client_host = request.client.host if request.client else "-"
+    check_rate_limit(f"agent-turn-ip:{client_host}", AGENT_TURN_LIMIT)
+    check_rate_limit(f"agent-turn-session:{body.session_id}", AGENT_SESSION_TURN_LIMIT)
     events = await _turn(body.session_id, body.text)
 
     def stream():
@@ -806,9 +818,13 @@ async def message(
 @router.post("/turn")
 async def turn(
     body: MessageRequest,
+    request: Request,
     x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
 ) -> dict[str, Any]:
     assert_session(body.session_id, x_session_token)
+    client_host = request.client.host if request.client else "-"
+    check_rate_limit(f"agent-turn-ip:{client_host}", AGENT_TURN_LIMIT)
+    check_rate_limit(f"agent-turn-session:{body.session_id}", AGENT_SESSION_TURN_LIMIT)
     return {"events": await _turn(body.session_id, body.text)}
 
 

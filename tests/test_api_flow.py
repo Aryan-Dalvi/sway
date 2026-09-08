@@ -124,6 +124,77 @@ def issue_bank_token(client: TestClient, session_id: str, consent: dict) -> str:
     return approved.json()["bank_token"]
 
 
+def test_bank_challenge_uses_only_the_confirmed_session_context(client: TestClient) -> None:
+    victim_session = create_session(client)
+    checkout = build_consented_cart(client, victim_session)
+    consent = checkout["consent"]
+    challenge = {
+        "consumer_id": "usr_demo",
+        "cart_hash": consent["cart_hash"],
+        "amount_cents": consent["amount_cents"],
+        "currency": consent["currency"],
+        "merchant_id": consent["merchant_id"],
+        "session_id": victim_session,
+    }
+
+    missing_session = client.post(
+        "/bank/challenge", json={key: value for key, value in challenge.items() if key != "session_id"}
+    )
+    assert missing_session.status_code == 422
+
+    tampered = client.post(
+        "/bank/challenge", json={**challenge, "amount_cents": consent["amount_cents"] + 1}
+    )
+    assert tampered.status_code == 409
+    assert tampered.json()["detail"]["error"]["code"] == "BANK_CONTEXT_MISMATCH"
+
+    issued = client.post("/bank/challenge", json=challenge)
+    assert issued.status_code == 200, issued.text
+
+    # A second signed-in session can legitimately build the same cart for the same address,
+    # producing the same content hash. The issuer challenge must still remain bound to the
+    # session that requested it.
+    attacker_session = create_session(client)
+    attacker_checkout = build_consented_cart(client, attacker_session)
+    assert attacker_checkout["consent"]["cart_hash"] == consent["cart_hash"]
+    stolen = client.post(
+        "/bank/verify",
+        json={
+            "challenge_id": issued.json()["challenge_id"],
+            "code": "492118",
+            "session_id": attacker_session,
+        },
+    )
+    assert stolen.status_code == 403
+    assert stolen.json()["detail"]["error"]["code"] == "BANK_CHALLENGE_FORBIDDEN"
+
+    approved = client.post(
+        "/bank/verify",
+        json={
+            "challenge_id": issued.json()["challenge_id"],
+            "code": "492118",
+            "session_id": victim_session,
+        },
+    )
+    assert approved.status_code == 200
+    bank_token = approved.json()["bank_token"]
+
+    replay = client.post(
+        "/bank/verify",
+        json={
+            "challenge_id": issued.json()["challenge_id"],
+            "code": "492118",
+            "session_id": victim_session,
+        },
+    )
+    assert replay.status_code == 409
+
+    hidden = client.get(f"/bank/token/{bank_token}?session_id={attacker_session}")
+    assert hidden.status_code == 403
+    visible = client.get(f"/bank/token/{bank_token}?session_id={victim_session}")
+    assert visible.status_code == 200
+
+
 def test_discover_compare_consent_bank_tap_pay_and_idempotency(client: TestClient) -> None:
     session_id = create_session(client)
 
@@ -254,7 +325,7 @@ def test_operational_authorization_fault_releases_the_bank_token(client, monkeyp
     )
 
     assert response.status_code == 502
-    token_status = client.get(f"/bank/token/{bank_token}")
+    token_status = client.get(f"/bank/token/{bank_token}?session_id={session_id}")
     assert token_status.status_code == 200
     assert token_status.json()["status"] == "issued"
 

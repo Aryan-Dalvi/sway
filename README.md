@@ -18,7 +18,9 @@ verification, signed authorization evidence, and an auditable Trust Rail.
 > [!IMPORTANT]
 > Sway runs with a clearly labelled payment simulator by default. **No real card is charged.** An
 > optional VisaNet Connect sandbox adapter exists behind configuration, but the simulator is the
-> safe and deterministic demo path.
+> safe and deterministic demo path. The hosted demo accepts only the prefilled Visa test number;
+> never enter a real card. See [Hosting Sway safely](docs/deployment-security.md) before exposing it
+> to the internet.
 
 ## Why Sway
 
@@ -129,8 +131,8 @@ customer health, product controls, and numerically guarded summaries.
 - Persistent cart sidebar and optional session spending limit.
 - Inline card, address, consent, bank verification, and receipt surfaces—no external checkout
   redirect—with receipt delivery by email or demo outbox.
-- Only the card brand, expiry, holder, and last four digits are retained; the full card number is
-  checked and discarded, and is never sent to the shopping model.
+- Only the documented Visa test number is accepted. The brand, expiry, holder, and last four digits
+  are retained; the full test number is checked and discarded, and never sent to the shopping model.
 
 ### Payments, consent, and trust
 
@@ -263,6 +265,8 @@ npm --prefix web install
 
 `seed.reset` seeds a demo merchant, a demo shopper (`demo@mysa.test` / `mysa-demo-password`), and
 demo order history, then writes the demo merchant's API key to `var/merchant-key.txt` (gitignored).
+The API no longer seeds an empty database automatically; `AUTO_SEED_DEMO=1` is an explicit local-only
+opt-in.
 
 ### Demo surfaces
 
@@ -344,6 +348,9 @@ the fold.
 - SQLite and in-process throttling are appropriate for the prototype; a production deployment would
   use managed persistence, distributed rate limiting, key rotation, secret management, and narrower
   CORS policy.
+- This repository is approved only for a synthetic public demo, not real commerce or cardholder
+  data. Production-mode startup enforces secure host/origin/TLS/demo defaults, but the hosting edge
+  still needs the controls in [the deployment security guide](docs/deployment-security.md).
 
 ## Documentation
 
@@ -351,5 +358,6 @@ the fold.
 - [Catalog ingestion contract](docs/catalog-ingestion.md)
 - [Merchant CRM](docs/merchant-dashboard.md)
 - [Security and tenant isolation](docs/security.md)
+- [Hosting and release security](docs/deployment-security.md)
 - [API contracts](docs/contracts.md)
 - [Testing notes and dated regression log](docs/testing.md)

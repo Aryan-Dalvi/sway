@@ -4,10 +4,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agent.router import router as agent_router
 from app.db import init_databases
-from app.settings import settings
+from app.security import RequestBodyLimitMiddleware, SecurityHeadersMiddleware
+from app.settings import settings, validate_deployment_settings
 from merchant.router import catalog_router, consumer_router, merchant_router
 from payments import visa_client
 from payments.router import bank_router, pay_router, trust_router
@@ -15,10 +18,12 @@ from payments.router import bank_router, pay_router, trust_router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    validate_deployment_settings()
     init_databases()
-    from seed.reset import seed_if_empty
+    if settings.auto_seed_demo:
+        from seed.reset import seed_if_empty
 
-    seed_if_empty()
+        seed_if_empty()
     yield
 
 
@@ -27,15 +32,28 @@ app = FastAPI(
     version="0.1.0",
     description="Grounded conversational shopping with explicit consent and TAP-shaped payment verification.",
     lifespan=lifespan,
+    docs_url="/docs" if settings.api_docs_enabled else None,
+    redoc_url="/redoc" if settings.api_docs_enabled else None,
+    openapi_url="/openapi.json" if settings.api_docs_enabled else None,
 )
+if settings.https_only:
+    app.add_middleware(HTTPSRedirectMiddleware)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
+app.add_middleware(RequestBodyLimitMiddleware, max_body_bytes=settings.max_request_body_bytes)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_origin_regex=r"https?://.*",
+    allow_origins=list(settings.cors_origins),
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Idempotency-Key",
+        "X-Merchant-Key",
+        "X-Session-Token",
+    ],
 )
+app.add_middleware(SecurityHeadersMiddleware, hsts=settings.https_only)
 
 app.include_router(agent_router)
 app.include_router(merchant_router)

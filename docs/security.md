@@ -93,9 +93,9 @@ session and throw the basket away.
 
 ## Verified
 
-`tests/test_isolation.py` (20), `tests/test_route_authorization.py` (4) and
-`tests/test_auth_hardening.py` (9) cover each boundary above, plus a live suite of 24 cases
-run against a running server. Both were red before these changes and are green after:
+`tests/test_isolation.py`, `tests/test_route_authorization.py`, `tests/test_auth_hardening.py`,
+and `tests/test_deployment_security.py` cover these boundaries. The current release gate and
+hosting requirements are in [`deployment-security.md`](deployment-security.md).
 
 | Was | Now |
 |---|---|
@@ -107,8 +107,10 @@ run against a running server. Both were red before these changes and are green a
 | Any caller could open a session as any buyer | identity comes from the token; body is ignored |
 | Any caller could read any session's trust log | session token required, not transferable |
 | Signing in mid-visit discarded the shopper's basket | the session is claimed, the basket survives |
-| `POST /pay/consent` recorded consent for any session, unguarded | session token required |
-| The bank routes wrote trust events into any session's audit trail | naming a session requires holding it |
+| `POST /pay/consent` duplicated confirmation without its human-presence check | route removed; `/agent/confirm` is the sole path |
+| The bank routes trusted caller-supplied transaction bindings | session token required; confirmed cart, consumer, merchant, amount, currency and hash are re-read server-side |
+| A bank challenge or token could be inspected through another session | challenge/token ownership is checked against the session's cart |
+| Any otherwise-valid card number could enter the simulator | only the documented Visa test PAN is accepted by default and in production mode |
 | A new unguarded route shipped silently | `tests/test_route_authorization.py` fails the build |
 | An unpublished merchant's catalog and prices were public | published-only, owner sees their own |
 | Passwords could be ground down with no limit | throttled per account and per client |
@@ -117,11 +119,9 @@ run against a running server. Both were red before these changes and are green a
 
 ## Enforcement — why this should not drift again
 
-New endpoints default to open. That is not a hypothetical: the staged-catalog preview and
-approve endpoints arrived unauthenticated in a merge, and `POST /pay/consent` sat unguarded
-right next to the gated `/agent/confirm`, reaching the same `record_consent()` without a
-session token or the human-confirmation check. Both were caught by reading, which does not
-scale.
+New endpoints default to open. That is not hypothetical: staged-catalog preview/approve routes
+once arrived unauthenticated, and the now-removed `POST /pay/consent` duplicated confirmation
+without its human-presence check. Both were caught by reading, which does not scale.
 
 `tests/test_route_authorization.py` walks every route the app exposes and fails the build if
 one has no credential check and is not on an explicit `PUBLIC_ROUTES` list with a written
@@ -136,12 +136,26 @@ reports 6 routes instead of 40 and looks like it passed.
 
 ### Currently public, deliberately
 
-`/` · `/health` · `/docs` · `/redoc` · `/openapi.json` · `POST /agent/session` (mints the
-session token) · `POST /consumer/register` · `POST /consumer/login` · `POST /merchant/onboard`
-(all three create the credential) · `GET /catalog/search` and `GET /catalog/product/{sku}`
-(public storefront, `merchant_id` required and scoping) · `GET /bank/token/{bank_token}`
-(issuer simulator; the token is itself the secret). `POST /pay/authorize` is not on this list —
-it is guarded by TAP signature verification rather than by one of the three credentials.
+`/` · `/health` · `POST /agent/session` (mints the session token) ·
+`POST /consumer/register` · `POST /consumer/login` · `POST /merchant/onboard` (all three create
+the credential) · `GET /catalog/search` and `GET /catalog/product/{sku}` (public storefront,
+`merchant_id` required and scoping). The demo-store credential route is public only when explicitly
+enabled. API docs are local/test-only by default. `POST /pay/authorize` is guarded by TAP signature
+verification rather than by one of the three credentials.
+
+The bank challenge, verification and token-status routes now require the session credential. A
+challenge is created only from an already-consented cart re-read from the database; request-body
+copies of the consumer, hash, amount, currency and merchant must match but are never authoritative.
+
+## Deployment hardening
+
+- CORS is an explicit `CORS_ORIGINS` allowlist; production mode accepts HTTPS origins only.
+- `ALLOWED_HOSTS` rejects Host-header spoofing. `HTTPS_ONLY=1` adds redirect and HSTS behavior.
+- Request bodies are capped before multipart/JSON handlers accumulate them in memory.
+- Browser credentials use per-tab `sessionStorage`, reducing exposure after a browser session.
+- `DEPLOYMENT_ENV=production` refuses demo-login, auto-seeding, API docs, plain HTTP URLs, wildcard
+  hosts/origins, disabled test-card enforcement, and non-TLS SMTP.
+- API responses default to `no-store`, `nosniff`, no-referrer and a restrictive permissions policy.
 
 ## Still open
 
@@ -154,11 +168,9 @@ it is guarded by TAP signature verification rather than by one of the three cred
 - **Consumer tokens do not rotate** and live 7 days.
 - **The merchant key is a single long-lived secret** with no rotation endpoint. Rotation means
   re-onboarding today.
-- **CORS is wide** (`allow_origin_regex=r"https?://.*"`) for demo convenience. Credentials are
-  sent in headers rather than cookies, so this is not a CSRF hole, but it should be narrowed
-  before anything real.
-- **The issuer/bank simulator is otherwise unauthenticated**, by design — it stands in for an
-  external ACS, not for a tenant of this system. Only its trust-log writes are now gated.
-- **`POST /pay/consent` should probably be deleted.** It is undeclared in `contracts.md`, has no
-  caller, and duplicates `/agent/confirm` minus the human-confirmation check. It is now gated
-  rather than removed because `payments/` is Y4's module — their call.
+- **Browser credentials are still bearer secrets accessible to same-origin JavaScript.** Moving
+  them from persistent local storage to per-tab storage reduces lifetime but does not replace a
+  server-side session in an HttpOnly cookie and a merchant-key rotation workflow.
+- **The issuer and payment path are simulations**, not a PCI or production Visa integration.
+- **Self-service registration/onboarding lacks email or business verification and CAPTCHA.** The
+  application throttles it, but the edge needs a shared limiter and abuse controls.

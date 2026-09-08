@@ -161,6 +161,10 @@ def test_a_card_that_fails_its_checks_is_refused(client: TestClient) -> None:
     short_code = add_card(client, session_id, cvc="12")
     assert short_code.status_code == 422  # rejected by the request schema before it is read
 
+    real_card = add_card(client, session_id, number="4000 0000 0000 0002")
+    assert real_card.status_code == 400
+    assert real_card.json()["detail"]["error"]["code"] == "TEST_CARD_REQUIRED"
+
 
 def test_a_session_token_is_required_to_put_a_card_on_a_session(client: TestClient) -> None:
     session_id = create_session(client, with_card=False)

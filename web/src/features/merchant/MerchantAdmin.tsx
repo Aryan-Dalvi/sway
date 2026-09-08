@@ -135,7 +135,7 @@ type UnsavedKey = { merchant_id: string; api_key: string };
  */
 function readUnsavedKey(): UnsavedKey | null {
   try {
-    const raw = window.localStorage.getItem(UNSAVED_KEY_STORAGE);
+    const raw = window.sessionStorage.getItem(UNSAVED_KEY_STORAGE);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<UnsavedKey>;
     return typeof parsed?.merchant_id === "string" && typeof parsed?.api_key === "string"
@@ -148,8 +148,8 @@ function readUnsavedKey(): UnsavedKey | null {
 
 function writeUnsavedKey(value: UnsavedKey | null): void {
   try {
-    if (value) window.localStorage.setItem(UNSAVED_KEY_STORAGE, JSON.stringify(value));
-    else window.localStorage.removeItem(UNSAVED_KEY_STORAGE);
+    if (value) window.sessionStorage.setItem(UNSAVED_KEY_STORAGE, JSON.stringify(value));
+    else window.sessionStorage.removeItem(UNSAVED_KEY_STORAGE);
   } catch {
     /* private browsing: the banner still shows for this visit, it just will not survive a reload */
   }

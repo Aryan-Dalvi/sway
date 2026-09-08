@@ -39,6 +39,11 @@ ATTEMPT_WINDOW_SECONDS = 300
 # is looser: it exists to blunt scripted enumeration, not to turn a crowd away.
 PASSWORD_ATTEMPT_LIMIT = 8
 SIGNUP_ATTEMPT_LIMIT = 30
+PUBLIC_SESSION_LIMIT = 60
+PUBLIC_ONBOARD_LIMIT = 20
+AGENT_TURN_LIMIT = 60
+AGENT_SESSION_TURN_LIMIT = 30
+MERCHANT_AI_LIMIT = 20
 _attempts: dict[str, deque[float]] = defaultdict(deque)
 
 

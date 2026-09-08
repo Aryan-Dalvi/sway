@@ -364,6 +364,7 @@ CREATE TABLE IF NOT EXISTS tap_nonces (
 ISSUER_SCHEMA = """
 CREATE TABLE IF NOT EXISTS challenges (
     challenge_id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
     consumer_id TEXT NOT NULL,
     cart_hash TEXT NOT NULL,
     amount_cents INTEGER NOT NULL,
@@ -378,6 +379,7 @@ CREATE TABLE IF NOT EXISTS challenges (
 CREATE TABLE IF NOT EXISTS issuer_tokens (
     bank_token TEXT PRIMARY KEY,
     challenge_id TEXT NOT NULL UNIQUE,
+    session_id TEXT NOT NULL,
     issuer TEXT NOT NULL,
     eci TEXT NOT NULL,
     cart_hash TEXT NOT NULL,
@@ -408,9 +410,23 @@ _ADDED_COLUMNS = (
     ("sessions", "receipt_email", "TEXT"),
 )
 
+_ISSUER_ADDED_COLUMNS = (
+    # Nullable only for migration compatibility. Newly issued challenges and tokens always
+    # bind to a session; legacy unbound rows consequently fail the scoped lookup.
+    ("challenges", "session_id", "TEXT"),
+    ("issuer_tokens", "session_id", "TEXT"),
+)
+
 
 def _migrate(connection: sqlite3.Connection) -> None:
     for table, column, declaration in _ADDED_COLUMNS:
+        existing = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
+        if column not in existing:
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
+
+
+def _migrate_issuer(connection: sqlite3.Connection) -> None:
+    for table, column, declaration in _ISSUER_ADDED_COLUMNS:
         existing = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
         if column not in existing:
             connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
@@ -428,6 +444,8 @@ def init_databases(*, reset: bool = False) -> None:
         connection.commit()
     with issuer_connect() as connection:
         connection.executescript(ISSUER_SCHEMA)
+        _migrate_issuer(connection)
+        connection.commit()
 
 
 def as_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:

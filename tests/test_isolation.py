@@ -337,32 +337,12 @@ def test_a_session_already_signed_in_cannot_be_re_bound(client) -> None:
 # --------------------------------------------------------------------------- payment paths
 
 
-def test_consent_cannot_be_recorded_for_someone_elses_session(client) -> None:
-    """/pay/consent reached record_consent() with no session token at all.
-
-    It is an undeclared duplicate of /agent/confirm with no caller, and it skipped both the
-    session check and the human-confirmation check, so knowing a session_id and cart_id was
-    enough to record a shopper's consent for them.
-    """
-    victim = client.post("/agent/session", json={"merchant_id": "m_mysa"}).json()
-    attacker = client.post("/agent/session", json={"merchant_id": "m_mysa"}).json()
-
-    assert (
-        client.post(
-            "/pay/consent",
-            json={"session_id": victim["session_id"], "cart_id": "cart_anything"},
-            headers={"X-Session-Token": ""},
-        ).status_code
-        == 401
+def test_the_duplicate_consent_route_does_not_exist(client) -> None:
+    """Only /agent/confirm may turn a preview into recorded human consent."""
+    response = client.post(
+        "/pay/consent", json={"session_id": "ses_anything", "cart_id": "cart_anything"}
     )
-    assert (
-        client.post(
-            "/pay/consent",
-            json={"session_id": victim["session_id"], "cart_id": "cart_anything"},
-            headers={"X-Session-Token": attacker["session_token"]},
-        ).status_code
-        == 403
-    )
+    assert response.status_code == 404
 
 
 def test_trust_log_cannot_be_written_through_the_bank_simulator(client) -> None:

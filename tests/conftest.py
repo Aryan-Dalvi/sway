@@ -14,6 +14,11 @@ import re
 
 os.environ["DEMO_MODE"] = "1"
 os.environ["PAYMENT_ADAPTER"] = "simulator"
+os.environ["DEPLOYMENT_ENV"] = "test"
+os.environ["API_DOCS_ENABLED"] = "1"
+os.environ["AUTO_SEED_DEMO"] = "0"
+os.environ["DEMO_LOGIN_ENABLED"] = "1"
+os.environ["ALLOWED_HOSTS"] = "testserver,localhost,127.0.0.1"
 
 import pytest
 from fastapi.testclient import TestClient

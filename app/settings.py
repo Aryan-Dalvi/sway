@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,8 +33,13 @@ def _load_env_file(path: Path = ROOT / ".env") -> None:
 _load_env_file()
 
 
+def _csv_env(name: str, default: str) -> tuple[str, ...]:
+    return tuple(value.strip() for value in os.getenv(name, default).split(",") if value.strip())
+
+
 @dataclass(frozen=True)
 class Settings:
+    deployment_env: str = os.getenv("DEPLOYMENT_ENV", "local").strip().lower()
     database_path: Path = Path(os.getenv("DATABASE_PATH", ROOT / "var" / "sway.db"))
     issuer_database_path: Path = Path(
         os.getenv("ISSUER_DATABASE_PATH", ROOT / "var" / "issuer.db")
@@ -47,6 +53,16 @@ class Settings:
     demo_mode: bool = os.getenv("DEMO_MODE", "1") != "0"
     signature_enforce: bool = os.getenv("SIGNATURE_ENFORCE", "enforce") == "enforce"
     api_base_url: str = os.getenv("API_BASE_URL", "http://localhost:8000")
+    api_docs_enabled: bool = os.getenv("API_DOCS_ENABLED", "0") == "1"
+    auto_seed_demo: bool = os.getenv("AUTO_SEED_DEMO", "0") == "1"
+    https_only: bool = os.getenv("HTTPS_ONLY", "0") == "1"
+    allowed_hosts: tuple[str, ...] = _csv_env(
+        "ALLOWED_HOSTS", "localhost,127.0.0.1,testserver"
+    )
+    cors_origins: tuple[str, ...] = _csv_env(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    )
+    max_request_body_bytes: int = int(os.getenv("MAX_REQUEST_BODY_BYTES", str(30 * 1024 * 1024)))
     # Prefix the storefront resolves catalog image URLs against. The default matches the
     # web app's own API base, so an <img> served from the site reaches the API through the
     # same proxy every other call already uses.
@@ -61,8 +77,13 @@ class Settings:
     # That is a deliberate trade, and it is only ever the seeded demo store: the key is read
     # from var/merchant-key.txt, which exists only where `python -m seed.reset` has run. Set
     # DEMO_LOGIN_ENABLED=0 for any deployment where the demo store holds anything real.
-    demo_login_enabled: bool = os.getenv("DEMO_LOGIN_ENABLED", "1") != "0"
+    demo_login_enabled: bool = os.getenv("DEMO_LOGIN_ENABLED", "0") == "1"
     demo_merchant_id: str = os.getenv("DEMO_MERCHANT_ID", "m_mysa")
+
+    # The checkout is a simulator and is not a PCI card-entry integration. Keeping this on
+    # rejects every PAN except the documented Visa test number before any session data is
+    # written. A production deployment is not allowed to turn this guard off.
+    test_card_only: bool = os.getenv("TEST_CARD_ONLY", "1") != "0"
 
     # Receipt email. With no SMTP host configured the mailer writes to a local outbox
     # instead of sending, so a demo machine with no mail server still shows the shopper
@@ -98,4 +119,75 @@ class Settings:
 
 
 settings = Settings()
+
+
+def validate_deployment_settings(config: Settings = settings) -> None:
+    """Fail startup when a declared production deployment keeps demo-only escape hatches.
+
+    Local development remains frictionless, but setting ``DEPLOYMENT_ENV=production`` is an
+    enforceable contract rather than a comment in a runbook.
+    """
+    if config.deployment_env not in {"local", "test", "production"}:
+        raise RuntimeError("DEPLOYMENT_ENV must be local, test, or production.")
+    if config.payment_adapter not in {"simulator", "visa"}:
+        raise RuntimeError("PAYMENT_ADAPTER must be simulator or visa.")
+    if config.max_request_body_bytes <= 0:
+        raise RuntimeError("MAX_REQUEST_BODY_BYTES must be positive.")
+    if not config.allowed_hosts:
+        raise RuntimeError("ALLOWED_HOSTS must name at least one host.")
+    if config.deployment_env != "production":
+        return
+
+    errors: list[str] = []
+    if config.demo_login_enabled:
+        errors.append("DEMO_LOGIN_ENABLED must be 0")
+    if config.auto_seed_demo:
+        errors.append("AUTO_SEED_DEMO must be 0")
+    if config.api_docs_enabled:
+        errors.append("API_DOCS_ENABLED must be 0")
+    if not config.https_only:
+        errors.append("HTTPS_ONLY must be 1")
+    if not config.test_card_only:
+        errors.append("TEST_CARD_ONLY must be 1")
+
+    for name, url in (("API_BASE_URL", config.api_base_url), ("WEB_BASE_URL", config.web_base_url)):
+        parsed = urlparse(url)
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            errors.append(f"{name} must be an explicit https URL without credentials")
+
+    # This is a deny-list value, never a bind address.
+    unsafe_hosts = {  # nosec B104
+        "localhost",
+        "localhost.localdomain",
+        "127.0.0.1",
+        "::1",
+        "[::1]",
+        "0.0.0.0",
+        "testserver",
+    }
+    if any("*" in host or host.lower() in unsafe_hosts for host in config.allowed_hosts):
+        errors.append("ALLOWED_HOSTS must contain only explicit public hostnames")
+    for origin in config.cors_origins:
+        parsed = urlparse(origin)
+        canonical_origin = f"{parsed.scheme}://{parsed.netloc}"
+        if (
+            origin == "*"
+            or parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or origin.rstrip("/") != canonical_origin
+        ):
+            errors.append("CORS_ORIGINS may contain only explicit https origins")
+            break
+    if config.smtp_host and not config.smtp_starttls:
+        errors.append("SMTP_STARTTLS must be 1 when SMTP_HOST is configured")
+
+    if errors:
+        raise RuntimeError("Unsafe production configuration: " + "; ".join(errors) + ".")
 

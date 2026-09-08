@@ -22,8 +22,8 @@ export class ApiError extends Error {
  *   which is allowed: the store works without an account until checkout needs an address.
  * - `merchantKey` authorises the admin page against one merchant.
  *
- * The consumer token and merchant key persist so a refresh does not sign you out; the
- * session token deliberately does not, because a session is per visit.
+ * The consumer token and merchant key persist across a refresh in this tab; closing the tab
+ * clears them. The session token deliberately stays memory-only because it is per visit.
  */
 const CONSUMER_TOKEN_KEY = "sway.consumerToken";
 const MERCHANT_KEY_KEY = "sway.merchantKey";
@@ -31,7 +31,7 @@ const MERCHANT_STORES_KEY = "sway.merchantStores";
 
 function readStored(key: string): string | null {
   try {
-    return window.localStorage.getItem(key);
+    return window.sessionStorage.getItem(key);
   } catch {
     return null;
   }
@@ -39,8 +39,8 @@ function readStored(key: string): string | null {
 
 function writeStored(key: string, value: string | null): void {
   try {
-    if (value === null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, value);
+    if (value === null) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, value);
   } catch {
     /* private browsing or blocked storage - the app still works for this visit */
   }
@@ -82,9 +82,9 @@ export function getMerchantKey(): string | null {
  * return — which is a password prompt wearing a worse hat. Remembering the stores opened on
  * this machine turns coming back into one click.
  *
- * The keys live in this browser's localStorage, the same place the active key already lived,
- * and they never leave it. "Forget" removes one; signing out of a store does not, because
- * switching stores is the thing this list exists to make easy.
+ * The keys live in this tab's sessionStorage and disappear when the tab closes. "Forget"
+ * removes one; signing out of a store does not, because switching stores within this browser
+ * session is the thing this list exists to make easy.
  */
 export type RememberedStore = {
   merchant_id: string;
@@ -95,7 +95,7 @@ export type RememberedStore = {
 
 export function rememberedStores(): RememberedStore[] {
   try {
-    const raw = window.localStorage.getItem(MERCHANT_STORES_KEY);
+    const raw = window.sessionStorage.getItem(MERCHANT_STORES_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -113,7 +113,7 @@ export function rememberedStores(): RememberedStore[] {
 
 function writeStores(stores: RememberedStore[]): void {
   try {
-    window.localStorage.setItem(MERCHANT_STORES_KEY, JSON.stringify(stores.slice(0, 8)));
+    window.sessionStorage.setItem(MERCHANT_STORES_KEY, JSON.stringify(stores.slice(0, 8)));
   } catch {
     /* private browsing - the current session still works, it just will not be remembered */
   }

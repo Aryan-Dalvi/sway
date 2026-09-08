@@ -27,10 +27,10 @@ function groupExpiry(value: string): string {
 /** The one screen where the shopper hands over a card. Nothing is charged from here — this
  *  only tells the session which card the cart preview and the bank step will refer to. */
 export function CardPrompt({ busy, error, onSubmit, onClose }: Props) {
-  const [holder, setHolder] = useState("");
-  const [number, setNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvc, setCvc] = useState("");
+  const [holder, setHolder] = useState("Demo Shopper");
+  const [number, setNumber] = useState("4111 1111 1111 1111");
+  const [expiry, setExpiry] = useState("12/39");
+  const [cvc, setCvc] = useState("123");
 
   const [month, year] = expiry.split("/");
   const complete =
@@ -58,7 +58,7 @@ export function CardPrompt({ busy, error, onSubmit, onClose }: Props) {
         <header>
           <div>
             <p>Payment method</p>
-            <h2 id="card-title">Add the card you want to pay with</h2>
+            <h2 id="card-title">Use the demo card</h2>
           </div>
           <button className="icon-button" type="button" onClick={onClose} aria-label="Close payment method">
             <X size={20} />
@@ -66,12 +66,16 @@ export function CardPrompt({ busy, error, onSubmit, onClose }: Props) {
         </header>
 
         <form onSubmit={submit}>
+          <p className="card-privacy">
+            <LockKeyhole size={14} /> Simulation only — do not enter real card details. Use
+            4111 1111 1111 1111, any future expiry, and 123.
+          </p>
           <label>
             Name on card
             <input
               value={holder}
               onChange={(event) => setHolder(event.target.value)}
-              autoComplete="cc-name"
+              autoComplete="off"
               placeholder="As printed on the card"
               autoFocus
             />
@@ -84,7 +88,7 @@ export function CardPrompt({ busy, error, onSubmit, onClose }: Props) {
                 value={number}
                 onChange={(event) => setNumber(groupNumber(event.target.value))}
                 inputMode="numeric"
-                autoComplete="cc-number"
+                autoComplete="off"
                 placeholder="4111 1111 1111 1111"
               />
             </span>
@@ -96,7 +100,7 @@ export function CardPrompt({ busy, error, onSubmit, onClose }: Props) {
                 value={expiry}
                 onChange={(event) => setExpiry(groupExpiry(event.target.value))}
                 inputMode="numeric"
-                autoComplete="cc-exp"
+                autoComplete="off"
                 placeholder="MM/YY"
               />
             </label>
@@ -106,7 +110,7 @@ export function CardPrompt({ busy, error, onSubmit, onClose }: Props) {
                 value={cvc}
                 onChange={(event) => setCvc(event.target.value.replace(/\D/g, "").slice(0, 4))}
                 inputMode="numeric"
-                autoComplete="cc-csc"
+                autoComplete="off"
                 placeholder="123"
               />
             </label>

@@ -577,6 +577,7 @@ def record_consent(session_id: str, cart_id: str) -> dict[str, Any]:
 
 def create_bank_challenge(
     *,
+    session_id: str,
     consumer_id: str,
     cart_hash: str,
     amount_cents: int,
@@ -597,10 +598,12 @@ def create_bank_challenge(
     expires_at = _expires(5)
     with transaction(issuer=True) as connection:
         connection.execute(
-            "INSERT INTO challenges(challenge_id,consumer_id,cart_hash,amount_cents,currency,merchant_id,"
-            "attempts,status,created_at,expires_at) VALUES (?,?,?,?,?,?,0,'pending',?,?)",
+            "INSERT INTO challenges(challenge_id,session_id,consumer_id,cart_hash,amount_cents,"
+            "currency,merchant_id,attempts,status,created_at,expires_at) "
+            "VALUES (?,?,?,?,?,?,?,0,'pending',?,?)",
             (
                 challenge_id,
+                session_id,
                 consumer_id,
                 cart_hash,
                 amount_cents,
@@ -630,6 +633,8 @@ def verify_bank_challenge(challenge_id: str, code: str) -> dict[str, Any]:
             raise api_error(404, "BANK_AUTH_DECLINED", "The bank challenge was not found.")
         if challenge["attempts"] >= 3 or challenge["status"] == "locked":
             raise api_error(429, "BANK_AUTH_DECLINED", "Too many incorrect verification attempts.")
+        if challenge["status"] != "pending":
+            raise api_error(409, "BANK_AUTH_DECLINED", "The bank challenge was already used.")
         if _is_expired(challenge["expires_at"]):
             connection.execute(
                 "UPDATE challenges SET status='expired' WHERE challenge_id=?", (challenge_id,)
@@ -655,11 +660,13 @@ def verify_bank_challenge(challenge_id: str, code: str) -> dict[str, Any]:
             "UPDATE challenges SET status='approved' WHERE challenge_id=?", (challenge_id,)
         )
         connection.execute(
-            "INSERT INTO issuer_tokens(bank_token,challenge_id,issuer,eci,cart_hash,amount_cents,"
-            "merchant_id,status,created_at,expires_at) VALUES (?,?, 'Meridian Bank','05',?,?,?,'issued',?,?)",
+            "INSERT INTO issuer_tokens(bank_token,challenge_id,session_id,issuer,eci,cart_hash,"
+            "amount_cents,merchant_id,status,created_at,expires_at) "
+            "VALUES (?,?,?,'Meridian Bank','05',?,?,?,'issued',?,?)",
             (
                 bank_token,
                 challenge_id,
+                challenge["session_id"],
                 challenge["cart_hash"],
                 challenge["amount_cents"],
                 challenge["merchant_id"],

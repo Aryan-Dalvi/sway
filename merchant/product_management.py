@@ -318,8 +318,11 @@ def update_product(merchant_id: str, sku: str, body: ProductUpdate) -> dict[str,
         columns.append("updated_at=?")
         parameters.append(utc_now())
         parameters.extend((merchant_id, sku))
+        # Column names come only from the explicit field tuple above; every caller value is
+        # passed separately through SQLite parameter binding.
         connection.execute(
-            f"UPDATE products SET {', '.join(columns)} WHERE merchant_id=? AND sku=?", parameters
+            f"UPDATE products SET {', '.join(columns)} WHERE merchant_id=? AND sku=?",  # nosec B608
+            parameters,
         )
         row = connection.execute(
             "SELECT * FROM products WHERE merchant_id=? AND sku=?", (merchant_id, sku)

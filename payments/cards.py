@@ -19,14 +19,16 @@ from typing import Any
 
 from app.db import transaction, utc_now
 from app.errors import api_error
+from app.settings import settings
 
-# Brands the Phase 0 demo will take. Visa is the network the authorization adapter talks to;
-# the others are accepted so a judge testing with their own card shape is not stonewalled.
+# The parser can identify the major card shapes, but the public demo accepts only the explicit
+# test PAN below. This keeps a real card out even if it passes the format and Luhn checks.
 BRAND_PATTERNS: tuple[tuple[str, str], ...] = (
     ("Visa", r"^4\d{12}(\d{3})?$"),
     ("Mastercard", r"^(5[1-5]\d{14}|2(2[2-9]\d{12}|[3-6]\d{13}|7[01]\d{12}|720\d{12}))$"),
     ("American Express", r"^3[47]\d{13}$"),
 )
+TEST_CARD_NUMBERS = {"4111111111111111"}
 
 
 def _luhn_ok(digits: str) -> bool:
@@ -77,6 +79,12 @@ def save_session_card(
     brand = _brand(digits)
     if not brand or not _luhn_ok(digits):
         raise api_error(400, "CARD_INVALID", "That card number is not valid. Check the digits.")
+    if settings.test_card_only and digits not in TEST_CARD_NUMBERS:
+        raise api_error(
+            400,
+            "TEST_CARD_REQUIRED",
+            "This is a payment simulation. Do not use a real card; use 4111 1111 1111 1111.",
+        )
     if not re.fullmatch(r"\d{4}" if brand == "American Express" else r"\d{3}", cvc.strip()):
         raise api_error(400, "CARD_INVALID", "Check the security code on the back of the card.")
     holder_name = holder.strip()

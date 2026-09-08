@@ -8,6 +8,8 @@ from fastapi import APIRouter, Header, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.auth import (
+    MERCHANT_AI_LIMIT,
+    PUBLIC_ONBOARD_LIMIT,
     SIGNUP_ATTEMPT_LIMIT,
     assert_consumer,
     assert_merchant,
@@ -179,7 +181,9 @@ def demo_store() -> dict[str, Any]:
 
 
 @merchant_router.post("/onboard")
-def onboard(body: OnboardRequest) -> dict[str, Any]:
+def onboard(body: OnboardRequest, request: Request) -> dict[str, Any]:
+    client_host = request.client.host if request.client else "-"
+    check_rate_limit(f"merchant-onboard:{client_host}", PUBLIC_ONBOARD_LIMIT)
     if body.category != "skincare":
         raise api_error(400, "VALIDATION", "The Phase 0 agent supports skincare only.")
     if body.size not in {"sme", "enterprise"}:
@@ -265,8 +269,11 @@ def update_config(
         parameters.append(json.dumps(value) if key == "policies" else value)
     parameters.append(merchant_id)
     with transaction() as connection:
+        # Column names come only from ConfigUpdate's declared fields (with policies remapped
+        # above); caller text is always a bound parameter.
         updated = connection.execute(
-            f"UPDATE merchants SET {', '.join(columns)} WHERE merchant_id=?", parameters
+            f"UPDATE merchants SET {', '.join(columns)} WHERE merchant_id=?",  # nosec B608
+            parameters,
         ).rowcount
     if not updated:
         raise api_error(404, "NO_MERCHANT", "The merchant was not found.")
@@ -304,6 +311,7 @@ def merchant_insights_route(
 async def merchant_insights_summary_route(
     merchant_id: str,
     body: InsightsSummaryRequest,
+    request: Request,
     x_merchant_key: str | None = Header(default=None, alias="X-Merchant-Key"),
 ) -> dict[str, Any]:
     """Summarise any of the dashboard's business content, in the merchant's own words.
@@ -312,6 +320,9 @@ async def merchant_insights_summary_route(
     them - so an answer here can be trusted the same way the cards above it can.
     """
     assert_merchant(merchant_id, x_merchant_key)
+    client_host = request.client.host if request.client else "-"
+    check_rate_limit(f"merchant-ai-ip:{client_host}", MERCHANT_AI_LIMIT)
+    check_rate_limit(f"merchant-ai:{merchant_id}", MERCHANT_AI_LIMIT)
     if body.scope is not None and body.scope not in SCOPE_TITLES:
         raise api_error(
             400,
@@ -386,6 +397,9 @@ async def ingest_catalog(
     x_merchant_key: str | None = Header(default=None, alias="X-Merchant-Key"),
 ) -> dict[str, Any]:
     assert_merchant(merchant_id, x_merchant_key)
+    client_host = request.client.host if request.client else "-"
+    check_rate_limit(f"merchant-ai-ip:{client_host}", MERCHANT_AI_LIMIT)
+    check_rate_limit(f"merchant-ai:{merchant_id}", MERCHANT_AI_LIMIT)
     merchant = merchant_config(merchant_id)
     parsed = await _catalog_source(request)
     return await stage_and_clean_catalog(merchant=merchant, parsed=parsed)
@@ -404,6 +418,9 @@ async def ingest_product_images(
     merchant can see and correct by uploading a corrected archive.
     """
     assert_merchant(merchant_id, x_merchant_key)
+    client_host = request.client.host if request.client else "-"
+    check_rate_limit(f"merchant-ai-ip:{client_host}", MERCHANT_AI_LIMIT)
+    check_rate_limit(f"merchant-ai:{merchant_id}", MERCHANT_AI_LIMIT)
     merchant = merchant_config(merchant_id)
     if "multipart/form-data" not in request.headers.get("content-type", ""):
         raise api_error(400, "BAD_IMAGE_ARCHIVE", "Upload the photos as a multipart .zip file.")

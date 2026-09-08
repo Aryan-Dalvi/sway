@@ -42,9 +42,9 @@ test("shopper completes discover, compare, consent, bank and payment", async ({ 
   await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
   await expect(page.getByText("N. Shopper")).toBeVisible();
 
-  // Checkout now stops again for the one thing it used to invent: a card.
+  // Checkout uses only the prefilled simulator card; no real card should enter this demo.
   await page.getByRole("button", { name: /^Checkout · S\$/ }).click();
-  await expect(page.getByRole("heading", { name: "Add the card you want to pay with" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Use the demo card" })).toBeVisible();
   await page.getByLabel("Name on card").fill("N. Shopper");
   await page.getByLabel("Card number").fill("4111111111111111");
   await page.getByLabel("Expiry").fill("1131");
@@ -83,7 +83,7 @@ test("merchant onboarding and both deployment options render", async ({ page }) 
   // The admin page reads one merchant's private config, so it needs that merchant's key.
   // Seeding writes the local key to var/merchant-key.txt; MERCHANT_KEY carries it in CI.
   await page.addInitScript((key) => {
-    window.localStorage.setItem("sway.merchantKey", key);
+    window.sessionStorage.setItem("sway.merchantKey", key);
   }, process.env.MERCHANT_KEY ?? "");
   await page.goto("/admin/setup");
   await expect(page.getByRole("heading", { name: "Make your catalog conversational" })).toBeVisible();
@@ -119,7 +119,7 @@ test("a published merchant lands on the CRM dashboard at /admin", async ({ page 
 
   await page.setViewportSize({ width: 1584, height: 1024 });
   await page.addInitScript((key) => {
-    window.localStorage.setItem("sway.merchantKey", key);
+    window.sessionStorage.setItem("sway.merchantKey", key);
   }, process.env.MERCHANT_KEY ?? "");
   await page.goto("/admin");
 
