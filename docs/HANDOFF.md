@@ -6,34 +6,29 @@
 
 ## Snapshot
 
-- **When:** **T+27:30** (Sun 30 Aug 2026, 14:30 SGT) · **Author:** Aryan / Codex desktop
-- **Git:** `main` and `origin/main` are both at **`ae6b781`** after a five-commit fast-forward.
-  Tracked files are clean. The only local residue is untracked **`.agents/`**, which was not
-  inspected, staged or altered by this refresh.
-- **Verified now, not inherited:** **210 pytest pass** in 11.87 s; Ruff clean; TypeScript clean;
-  Vite production build clean (1,604 modules, 662 ms); `git diff --check` clean. The unauthenticated
-  GitHub URL returned **HTTP 200**, so the repository is publicly reachable.
-- **Not verified now:** the full Playwright suite, a live OpenAI turn, a live Visa sandbox
-  authorization, SMTP delivery, any hosted deployment, the Devpost submission, or the actual demo
-  video URL. These are not implied by code or screenshots.
-- **Local runtime posture:** `.env` exists on Aryan's Mac with `DEMO_MODE=0`, an OpenAI key
-  configured, model `gpt-4.1`, `PAYMENT_ADAPTER=simulator`, incomplete Visa sandbox configuration,
-  and no SMTP host. The pytest suite remained hermetic because `tests/conftest.py` forces demo mode
-  and the simulator.
+- **When:** **T+243:45** (Tue 8 Sep 2026, 14:45 SGT) · **Author:** Nam / Codex desktop
+- **Git:** the verified implementation increment is **`4cd8242`** (`security: harden public demo
+  deployment`); this handoff is its documentation-only successor. The earlier local architecture
+  commit `550d62a` is preserved.
+- **Verified now, not inherited:** **216 pytest pass** in 77.82 s; Ruff clean; TypeScript/Vite
+  production build clean (1,604 modules); **27/27 Playwright pass** in 43.3 s; `git diff --check`
+  clean. `npm audit` and `pip-audit` report no known vulnerable dependencies. Bandit reports zero
+  high/medium findings. Gitleaks v8.30.1 scanned all **61 commits** and found no leak.
+- **Deployment verdict:** suitable for a **public synthetic demo with simulated payments** only,
+  after the provider checklist in `docs/deployment-security.md` is applied. It remains a no-go for
+  real cardholder data, real commerce, or customer records.
+- **Not verifiable without a URL/provider:** deployed TLS and proxy behavior, edge limits, static
+  response headers, private persistent mounts/backups, and external DAST/header/TLS scans. Live
+  OpenAI, Visa sandbox, and SMTP integrations were deliberately not exercised.
+- **Local runtime posture:** a gitignored `.env` with local credentials exists. No value was printed
+  or committed; tests and browser QA forced deterministic demo/simulator settings. API-credit spend
+  for this hardening pass was **$0**.
 
-### Event clock — reconstructed because `docs/timeline.md` and `docs/event.md` remain absent
+### Event clock
 
-| When | T+ | Recorded event | Status at this snapshot |
-|---|---:|---|---|
-| Sun 08:00 | T+21 | Feature freeze | passed by 6 h 30 m |
-| Sun 09:00–09:45 | T+22 | Backup recording window | passed; only a thumbnail is in the repo |
-| Sun 09:45–10:00 | T+22:45 | Public repo / licence / secret scan | repo public; licence and scan evidence absent |
-| Sun 11:00 | T+24 | Devpost lock | passed by 3 h 30 m; submission status not recorded |
-| Sun 12:00–14:30 | — | Walking judging, COM3 MPH | ending at snapshot time |
-| Sun 15:00–16:15 | — | Closing ceremony; attendance required to win | begins in 30 minutes |
-
-The schedule above survives from earlier handoffs, not a current organiser feed. Confirm it in the
-organisers' channel before acting on any remaining event timing.
+The reconstructed event schedule ended on 30 Aug 2026. At T+243:45 there is no active hackathon
+deadline to optimize against. `docs/timeline.md` and `docs/event.md` remain absent, so no organiser
+fact beyond the historical handoff should be inferred.
 
 ## Project one-liner
 
@@ -87,7 +82,7 @@ is recorded. Public source: `https://github.com/Aryan-Dalvi/lifehack-2026`.
 
 ## State
 
-### Done and verified on `origin/main` (`ae6b781`)
+### Done and verified at implementation commit `4cd8242`
 
 - **Merchant platform:** self-service registration, remembered-store gate, tenant-scoped setup,
   canonical workbook download, CSV/XLSX/JSON staging, deterministic mappings and diagnostics,
@@ -96,26 +91,29 @@ is recorded. Public source: `https://github.com/Aryan-Dalvi/lifehack-2026`.
   customers, orders, conversion, forecast, tasks and product management are computed from that
   merchant's live rows. Numeric model rewrites are rejected if they introduce a new figure.
 - **Shopper journey:** anonymous browsing and category tables, general questions, grounded
-  recommendations, routines, details and comparison; persistent cart; optional spend limit; real
-  card entry with only brand/last-four metadata retained; address creation; exact consent; OTP;
-  authorization; receipt and optional SMTP/demo-outbox delivery.
+  recommendations, routines, details and comparison; persistent cart; optional spend limit;
+  test-card-only simulated checkout with only brand/last-four metadata retained; address creation;
+  exact consent; OTP; authorization; receipt and optional SMTP/demo-outbox delivery.
 - **Trust and payment:** server pricing, AP2-shaped signed mandates, cart/address binding,
   issuer-style single-use token, TAP-shaped HTTP signature verification, idempotency/replay
   protection, persistent Trust Rail, safe simulator by default and optional VisaNet Connect adapter.
 - **Isolation and security:** merchant, consumer and session credentials are separate; catalog,
-  products, carts, receipts and dashboard data are tenant/session scoped; route authorization,
-  unpublished-catalog isolation, credential throttling and 12-hour sessions are regression-tested.
+  products, carts, receipts, bank challenges/tokens and dashboard data are tenant/session scoped;
+  production startup fails closed on unsafe host/origin/TLS/demo settings; body limits, security
+  headers, narrow CORS, public/model throttles, single-use issuer challenges and 12-hour sessions are
+  regression-tested. Browser bearer credentials now expire with the tab.
 - **Widget:** cross-origin branded launcher, lazy iframe, backdrop and keyboard closing, duplicate
   protection, mobile full-bleed layout and failure fallback. `demo-site/index.html` is a standalone
   merchant host for it.
 - **Release presentation:** expanded product README, three live screenshots, video thumbnail,
   standalone demo site, official Visa Brand Mark, and corrected `/agent/confirm` contract.
-- **Verification at this handoff:** 210 pytest, Ruff, TypeScript and Vite production build all green.
+- **Verification at this handoff:** 216 pytest, Ruff, TypeScript/Vite build, 27 Playwright specs,
+  dependency audits, Bandit and full-history Gitleaks all green at their documented thresholds.
 
 ### In progress / working tree
 
-- No tracked implementation is in progress and no working branch needs rescue.
-- Untracked `.agents/` is local tooling/configuration and was deliberately left out of Git.
+- No tracked implementation is in progress after this documentation-only handoff commit.
+- Gitignored local QA artifacts and `.agents/` are tooling/configuration, not release content.
 - `origin/aryan/crm-dashboard` is fully merged into `main`; the remote branch is now historical.
 - `origin/codex/catalog-cleaner-agent` remains unmerged and uniquely carries
   `docs/task3-sample-data.md`; decide whether that provenance is worth recovering before deleting it.
@@ -125,34 +123,30 @@ is recorded. Public source: `https://github.com/Aryan-Dalvi/lifehack-2026`.
 - **P0 — submission evidence absent after the lock.** No Devpost URL/status or actual video URL is
   recorded. `outputs/sway-video-thumbnail.png` proves only that a thumbnail exists. A human must
   confirm the submission was accepted and archive the links.
-- **P1 — current Playwright suite not rerun.** There are 27 specs. The last recorded complete run
-  was 27/27 before the header and Visa-logo edits; those edits were checked directly in the in-app
-  browser. The shell runner on this Mac is blocked because `playwright.config.ts` hardcodes the
-  absent Microsoft Edge channel.
-- **P1 — release hygiene incomplete.** The repository is public, but no `LICENSE`/`LICENCE` file or
-  evidence of a current-tree plus full-history secret scan exists. No release tag exists either.
-- **P1 — demo-site broken media.** `demo-site/index.html` references Unsplash image
-  `photo-1608248597359-00f72f88320e`, confirmed **HTTP 404** in this refresh. The page also depends
-  on network fonts/images and points its widget at local port 5173; it is a local fixture, not a
-  deployable offline backup.
+- **P0 — no deployed hostname was provided.** Repository-level checks cannot certify TLS,
+  reverse-proxy headers, edge limits, static-host headers, storage exposure, backups, or deployed
+  behavior. Apply and verify `docs/deployment-security.md` against the real URL before launch.
+- **P0 — real commerce remains out of scope.** The bank/OTP and authorization paths are simulations;
+  there is no PCI-compliant vault, acquiring/capture/refund flow, production Visa certification,
+  privacy/legal review, or independent penetration test.
+- **P1 — release hygiene is not complete.** Full-history secret scanning is now clean, but no
+  `LICENSE`/`LICENCE` file, release tag, external DAST scan, load test, or restore rehearsal exists.
 - **P2 — live integrations remain unproved.** Local OpenAI mode is enabled with `gpt-4.1`, but was
   not exercised in this refresh. Visa configuration is incomplete and the adapter has only
   unit/mock coverage. SMTP is unconfigured; receipts go to the demo outbox.
-- **P2 — no hosted product deployment.** Only local URLs and the public source repository are
-  recorded. The committed app has broad demo CORS and one-click demo-store access enabled by
-  default; do not treat it as production-safe.
 - **P2 — coordination documents remain absent.** `docs/tasks.md`, `docs/timeline.md`,
   `docs/event.md`, `docs/team.md` and `docs/agent-workflow.md` were deleted earlier. The handoff is
   the only live coordination record and organiser facts are not independently transcribed.
-- **Known prototype trade-offs:** in-process throttles, seven-day non-rotating consumer tokens,
-  no merchant-key rotation, registration email-existence disclosure, wide CORS, SQLite, and a
-  redundant gated `POST /pay/consent`. See `docs/security.md`.
+- **Known prototype trade-offs:** in-process throttles, SQLite, seven-day non-rotating consumer
+  tokens, no merchant-key rotation, bearer credentials accessible to same-origin JavaScript,
+  registration email-existence disclosure, and no business/email verification or CAPTCHA. See
+  `docs/security.md`.
 
 ### Branches and authorship
 
 | Branch | State |
 |---|---|
-| `origin/main` @ `ae6b781` | current demo; 210 pytest, Ruff/TypeScript/Vite clean |
+| `main` implementation @ `4cd8242` | hardened synthetic-demo release; all recorded gates green |
 | `origin/aryan/crm-dashboard` | merged into `main`; safe to archive after team confirmation |
 | `origin/codex/catalog-cleaner-agent` @ `8ccd879` | unmerged; provenance doc may still be unique |
 
@@ -305,6 +299,11 @@ across two identities.
 - 2026-08-30 T+27:30 · Handoff truth gate: 210 pytest, Ruff, TypeScript and Vite production build
   are green; public repository access is independently verified. Current E2E, live integrations,
   hosted deployment and submission acceptance remain unverified.
+- 2026-09-08 T+243:45 · **Recommendation:** approve only a synthetic public demo after the hosting
+  checklist is applied; real commerce remains a no-go. Production settings now fail closed, the
+  demo accepts only a test PAN, issuer artifacts bind to the requesting session, and the current
+  dependency/code/history/browser gates are green (`4cd8242`). The team, especially Y4, makes the
+  final deployment decision.
 
 ## How to run & test
 
@@ -324,7 +323,7 @@ npm --prefix web ci
 Primary surfaces are `http://localhost:5173/`, `/storefront?merchant=m_mysa`, `/admin`,
 `/admin/setup`, `/widget-demo.html`, and API docs at `http://127.0.0.1:8000/docs`. The seeded
 issuer OTP is **`492118`**. `demo-site/index.html` may be served from a second origin to exercise the
-widget, but it still requires the Vite/API stack and its hero image is currently broken.
+widget. API docs are local/test-only and are disabled by default in the committed settings.
 
 ```bash
 # Fast local gate
@@ -336,26 +335,18 @@ npm --prefix web run build
 npm --prefix web run test:e2e
 ```
 
-Current gate: **210 pytest pass**; Ruff, TypeScript and Vite production build are clean. The 27
-Playwright specs were not rerun at this snapshot: `playwright.config.ts` hardcodes Microsoft Edge,
-which is absent on this Mac. Either run them on a machine with Edge or make the browser channel
-portable and rerun the entire suite before claiming E2E green.
-
-The interactive shell on Aryan's Mac does not expose `node` or `npm`. Codex desktop's bundled
-runtime can still type-check and build:
-
-```bash
-/Users/aryan/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node \
-  web/node_modules/typescript/bin/tsc -b web
-/Users/aryan/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node \
-  web/node_modules/vite/bin/vite.js build web
-```
+Current gate on Windows: **216 pytest pass**; Ruff and TypeScript/Vite production build clean;
+**27/27 Playwright pass** with Microsoft Edge. Security release commands and provider checks are in
+`docs/deployment-security.md`. Use a fresh synthetic database for E2E because the journeys create
+merchants, carts, challenges, tokens, and orders.
 
 ## Env & secrets
 
 Names only. Values belong in a local, gitignored `.env`; never commit or print them.
 
-Named in `.env.example`: `OPENAI_API_KEY`, `OPENAI_MODEL`, `DEMO_MODE`, `DEMO_MERCHANT_KEY`,
+Named in `.env.example`: `DEPLOYMENT_ENV`, `ALLOWED_HOSTS`, `CORS_ORIGINS`, `HTTPS_ONLY`,
+`API_DOCS_ENABLED`, `MAX_REQUEST_BODY_BYTES`, `AUTO_SEED_DEMO`, `TEST_CARD_ONLY`,
+`OPENAI_API_KEY`, `OPENAI_MODEL`, `DEMO_MODE`, `DEMO_MERCHANT_KEY`,
 `DEMO_CONSUMER_PASSWORD`, `PAYMENT_ADAPTER`, `VISA_API_BASE_URL`, `VISA_ENDPOINT_PATH`,
 `VISA_SSL_CERT_PATH`, `VISA_SSL_PRIVATE_KEY_PATH`, `VISA_CA_BUNDLE_PATH`, `VISA_API_USERNAME`,
 `VISA_API_PASSWORD`, `VISA_MLE_KEY_ID`, `VISA_MLE_PRIVATE_KEY_PATH`,
@@ -375,50 +366,47 @@ Git. SMTP credentials come from the selected mail provider. Signing material def
 gitignored `var/agent-ed25519.pem`; reset emits a demo merchant key into gitignored
 `var/merchant-key.txt`.
 
-Safe local inspection at this snapshot found `.env` with an OpenAI key configured, `gpt-4.1`,
-`DEMO_MODE=0`, simulator payments, incomplete Visa settings and no SMTP configuration. No values
-were printed. Pytest overrides this with deterministic demo/simulator settings. Starting the app
-with the current local `.env` can make paid OpenAI calls. A hosted instance must set
-`DEMO_LOGIN_ENABLED=0`, narrow CORS and rotate any credential that may ever have appeared in Git;
-public visibility makes a full-history secret scan mandatory.
+Safe local inspection confirmed only that a gitignored `.env` with local credentials exists; no
+value was printed. Pytest and browser QA overrode it with deterministic demo/simulator settings.
+Starting the app with a local live-model configuration can make paid calls. A hosted instance must
+use the exact production boundary in `docs/deployment-security.md`; full-history scanning is clean
+at 61 commits but must remain a release gate.
 
 ## API credit spend
 
-- **No model API calls were made during this handoff refresh.** Tests were hermetic.
+- **No model API calls were made during this security pass. Spend: $0.** Tests were hermetic.
 - The previous estimate of **well under $5 of the $50 grant** is stale and unverified against the
   provider dashboard. Actual spend and remaining demo reserve are unknown.
-- The local app is configured for `DEMO_MODE=0` and `gpt-4.1`; starting it can spend credit. A human
-  with account access must check the dashboard and record the actual total before another live run.
+- A human with provider-account access must check the dashboard and record the actual total before
+  another live-model run.
 
 ## Next 3 actions
 
-At **T+27:30**, the recorded judging window has just ended and the recorded closing ceremony begins
-in 30 minutes. These are recommendations; the team and Y4 decide.
+At **T+243:45** the event timeline is over. These are recommendations; the team and Y4 decide.
 
-1. **By 14:40 (10 min) — archive submission proof** *(owner: team lead; human-only)*. Confirm the
-   Devpost entry is accepted, copy its public URL, actual video URL and submission timestamp into
-   this handoff, and verify the registered team. If anything is absent, escalate to the organisers
-   immediately; the recorded lock was 3 h 30 m ago.
-2. **By 15:00 (20 min) — freeze the demo artifact and attend closing** *(owner: Y4 + one member)*.
-   Preserve `ae6b781`, the public repository URL and the working local demo; do not make risky
-   release changes before the ceremony. Confirm the organiser schedule/channel and get the required
-   team members to the 15:00 closing.
-3. **After closing, time-box 60 min — close release evidence and harden** *(owner: infra/test)*.
-   Run the 27 E2E specs on a clean clone with Edge or a portable Playwright channel; archive a
-   current-tree plus full-history secret-scan result; decide and add a licence if appropriate; fix
-   the demo-site 404/local-only dependency; and disable demo login/narrow CORS on any hosted copy.
+1. **Time-box 30 min — configure a synthetic-demo host** *(owner: infra/Y4)*. Use one HTTPS origin,
+   the production environment block in `docs/deployment-security.md`, private persistent storage,
+   and provider-managed secrets. Serve only `web/dist`; never expose the repository root.
+2. **Time-box 20 min after a URL exists — verify the edge** *(owner: test/infra)*. Confirm HTTP→HTTPS,
+   HSTS/CSP/security headers, exact CORS allow/refuse behavior, API-doc 404, request-size rejection,
+   rate limiting and no access to `.env`, `var/`, `visa/`, source maps, or backups. Run an external
+   TLS/header and DAST scan against that hostname.
+3. **Time-box 60 min — record the launch decision and evidence** *(owner: team lead/Y4)*. Archive the
+   URL and scan output, rehearse a backup restore, document the provider proxy-header trust range,
+   and state “synthetic demo only.” If real users, real records, or real payments are required, stop
+   and plan the production-security backlog before launch.
 
 ## Open questions
 
 - Was the Devpost entry accepted? What are its public URL, actual video URL and submission time?
-- Has the full-history secret scan been completed, and did the team intentionally ship without a
-  `LICENSE` file or release tag?
+- What hostname and hosting provider will be used, and who owns the post-deployment edge scan?
+- Is the intended launch strictly synthetic, or will it accept real customer/merchant data? The
+  latter is blocked by the documented prototype boundaries.
+- Did the team intentionally ship without a `LICENSE` file or release tag?
 - Has anyone run the Visa adapter against the real sandbox, or only its unit/mock coverage? Will
   any further demo use the proven simulator or attempt the unproved live path?
 - What is the actual OpenAI spend and remaining reserve? Is `gpt-4.1` the frozen demo model?
 - Is there a hosted product URL, or is the deliverable intentionally local plus public source?
-- Should Playwright keep requiring Microsoft Edge, or use bundled Chromium for portable release
-  verification?
 - Were the task board, timeline, event facts, roster and agent workflow deleted deliberately? If
   yes, where does the live submission checklist live now?
 - Does `docs/task3-sample-data.md` on `origin/codex/catalog-cleaner-agent` hold provenance worth
