@@ -168,7 +168,8 @@ Score each candidate on: (a) **advice need** — does chat beat a filter? (b) **
 
 **Recommendation:** Pack #2 = **coffee & tea**, *if* we can sign a roaster as a pilot; otherwise
 haircare. Let pilot access break the tie — a pack with no real merchant behind it is a demo, not
-a product. Recruit that merchant during the skincare pilot (weeks 8–17).
+a product. Recruit that merchant during the skincare pilot and sign them by **Fri 11 Dec 2026**
+(slip rule 3 in [`roadmap.md`](roadmap.md)).
 
 ### 3.5 Build order (strangler: change nothing visible first)
 
@@ -310,8 +311,9 @@ Stage 2 adds a Sway-native checkout for shops without one:
 
 ## 6. Suggested order
 
-**Assumes** four people part-time at about 8 h/week each (≈4 person-days/week, ≈20 pd per
-five-week phase). Recalibrate at the end of every phase.
+**The dated six-month timeline is in [`roadmap.md`](roadmap.md).** It has milestones, NUS exam
+and holiday weeks, capacity and slip rules. That file owns the dates; this section keeps the
+reasoning.
 
 **Real life first, on skincare.** A pilot doesn't need a second category: today's product can
 serve skincare merchants once the Stage 1 platform work is done. Running that pilot while Tracks A
@@ -321,24 +323,19 @@ and B are built pays three ways:
 - Real merchants tell us what they actually want to customise.
 - A1's "nothing visible changes" gate doubles as protection for a live pilot.
 
-| Weeks | Phase | Track A | Track B | Track C | Load* |
-|---|---|---|---|---|---|
-| 1–2 | **0 · Real enough to show** | Pack v2 RFC | Theme RFC + locked-component list | Stage 0 demo · decisions D1–D8 · pilot outreach · C1 starts | 8 / 8 pd |
-| 3–7 | **1 · Pilot-ready platform** | — | B1 (tokens + moods in today's admin) | C1 done, C2, C3, C4, C5, C6, C7, C9 | 20.5 / 20 pd |
-| 8–12 | **2 · Wave 1 pilot: skincare** | A1, A2, A3 | B2 | 2–3 skincare merchants live; weekly transcript review | 21 / 20 pd |
-| 13–17 | **3 · Second field + Studio** | A4, A5 | B3, B5 | Wave 1 continues; recruit the pack #2 merchant | 20.5 / 20 pd |
-| 18+ | **4 · Widen** | Wave 2 pilot on pack #2; A6; pack #3 | B4, B6 | C8; Stage 2 decision based on pilot metrics | — |
-
-\*Load = sized work vs assumed capacity, counting pilot support at 1 pd/week. Estimates are ±50%,
-so treat every phase as full.
-
 **Two critical paths:**
 
-- **Real life:** Stage 0 → C1 → C2–C7, C9 → wave 1 (week 8).
-- **Any category:** C1 → A1 → A2 → A3 → A4 → A5 → wave 2 (≈ week 18).
+- **Real life:** Stage 0 → C1 → C4–C7, C9 → wave 1 pilot (**M3, Fri 6 Nov 2026**).
+- **Any category:** C1 → A1 → A2 → A3 → A5 (→ A6 if coffee) → wave 2 pilot (**M6, Fri 26 Feb
+  2027**).
 
-**Already deferred past week 17:** B4, B6, A6, C8. **Next cuts if we slip:** B5, then B3. Moods and
-tokens from B1/B2 still ship without the full editor.
+**Why the dates fall where they do:**
+
+- **Wave 1 launches before reading week.** Exams (21 Nov – 5 Dec) are a change freeze.
+- **The hardcoding comes out in the December vacation**, while the pilot runs.
+- **C2 and C3 wait until January.** 2–3 small skincare catalogs don't need them; wave 2 does.
+
+**Beyond the six months:** the rest of B4, B6, C8, pack #3, and any Stage 2 build.
 
 ---
 
