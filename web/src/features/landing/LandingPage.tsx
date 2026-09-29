@@ -585,7 +585,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               Shopper Demo
             </a>
             <a href="/widget-demo.html">Widget Demo</a>
-            <a href="https://github.com/Aryan-Dalvi/lifehack-2026" target="_blank" rel="noreferrer">
+            <a href="https://github.com/Aryan-Dalvi/sway" target="_blank" rel="noreferrer">
               Source
             </a>
           </div>

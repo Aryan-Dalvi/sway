@@ -18,7 +18,7 @@ The browser only ever talks to the Vercel origin. That keeps the CSP (`connect-s
 ## 1. Backend PC
 
 ```powershell
-git clone https://github.com/Aryan-Dalvi/lifehack-2026; cd lifehack-2026
+git clone https://github.com/Aryan-Dalvi/sway; cd sway
 uv sync --frozen
 ```
 
