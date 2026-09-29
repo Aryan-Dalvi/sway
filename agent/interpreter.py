@@ -182,6 +182,8 @@ def deterministic_interpret(
     category_request = bool(
         re.search(r"\b(?:category|categories)\b", text)
         or re.search(r"\b(?:browse|show|list)\b.*\b(?:range|types of products)\b", text)
+        or re.search(r"\b(?:what|which)\s+(?:kinds?|types?)\s+of\s+(?:products?|skincare)\b", text)
+        or re.search(r"\bwhat\s+(?:products?|range)\s+do\s+you\s+(?:have|carry|stock)\b", text)
     )
     if category_request:
         return {

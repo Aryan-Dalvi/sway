@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from typing import Any
 
@@ -48,6 +49,53 @@ from payments.service import (
 from payments.tap import canonical_json, sign_tap_request, verify_tap_request
 
 router = APIRouter(prefix="/agent", tags=["agent"])
+
+
+_SIMPLE_GREETING = re.compile(
+    r"^(?:hi|hello|hey|hiya|good\s+(?:morning|afternoon|evening))[!.?]*$",
+    re.IGNORECASE,
+)
+_ASSISTANT_IDENTITY = re.compile(
+    r"^(?:who|what)\s+are\s+you[!.?]*$|^what\s+can\s+you\s+do[!.?]*$",
+    re.IGNORECASE,
+)
+
+
+def _conversation_reply(text: str, catalog: list[dict[str, Any]]) -> str | None:
+    """Handle universal shop-floor pleasantries without turning them into catalog searches."""
+    message = " ".join(text.strip().split())
+    merchant = next(
+        (str(product.get("merchant_name")) for product in catalog if product.get("merchant_name")),
+        "this shop",
+    )
+    if _SIMPLE_GREETING.fullmatch(message):
+        return (
+            f"Hi! I’m Sway, {merchant}’s shopping assistant. Tell me what your skin needs, "
+            "or ask me to show the catalog."
+        )
+    if _ASSISTANT_IDENTITY.fullmatch(message):
+        return (
+            f"I’m Sway, {merchant}’s shopping assistant. I can help you browse products, "
+            "compare options, build a routine, and check out securely."
+        )
+    return None
+
+
+def _search_summary(products: list[dict[str, Any]], filters: dict[str, Any]) -> str:
+    merchant = products[0].get("merchant_name") or "this shop"
+    skin_types = filters.get("skin_types") or []
+    concerns = filters.get("concerns") or []
+    routine_step = filters.get("routine_step")
+    if skin_types:
+        need = " and ".join(str(value) for value in skin_types)
+        return f"For {need} skin, I found {len(products)} matching options from {merchant}’s catalog."
+    if concerns:
+        need = " and ".join(str(value) for value in concerns)
+        return f"For {need}, I found {len(products)} matching options from {merchant}’s catalog."
+    if routine_step:
+        noun = str(routine_step) if len(products) == 1 else f"{routine_step}s"
+        return f"I found {len(products)} {noun} in {merchant}’s catalog."
+    return f"I found {len(products)} grounded options from {merchant}’s catalog."
 
 
 class SessionRequest(BaseModel):
@@ -610,6 +658,19 @@ async def _turn(session_id: str, text: str) -> list[dict[str, Any]]:
     catalog = catalog_digest(session["merchant_id"])
     if not catalog:
         return _empty_catalog_events(session_id, session["merchant_id"])
+    if reply := _conversation_reply(text, catalog):
+        record_trust(
+            session_id,
+            "agent",
+            "Conversational greeting answered",
+            detail={"route": "conversation", "source": "deterministic_conversation", "llm_calls": 0},
+        )
+        return [
+            {
+                "type": "token",
+                "data": {"text": reply, "source": "deterministic_conversation"},
+            }
+        ]
     interpretation, source = await interpret(
         session_id=session_id,
         message=text,
@@ -784,10 +845,7 @@ async def _turn(session_id: str, text: str) -> list[dict[str, Any]]:
         {
             "type": "token",
             "data": {
-                "text": (
-                    f"I found {len(products)} grounded options from "
-                    f"{products[0].get('merchant_name') or 'this shop'}’s catalog."
-                ),
+                "text": _search_summary(products, filters),
                 "source": source,
             },
         },

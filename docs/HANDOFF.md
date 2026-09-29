@@ -374,6 +374,10 @@ at 61 commits but must remain a release gate.
 
 ## API credit spend
 
+- **2026-09-29 live API checks:** a direct `gpt-4.1` Responses API request used 12 input tokens
+  and 2 output tokens, and one additional app-level interpreter request returned
+  `source=openai_responses` (its wrapper does not expose token usage). The provider accepted the
+  configured key for both requests; exact account billing was not independently checked.
 - **No model API calls were made during this security pass. Spend: $0.** Tests were hermetic.
 - The previous estimate of **well under $5 of the $50 grant** is stale and unverified against the
   provider dashboard. Actual spend and remaining demo reserve are unknown.
