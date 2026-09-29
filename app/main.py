@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -15,11 +16,25 @@ from merchant.router import catalog_router, consumer_router, merchant_router
 from payments import visa_client
 from payments.router import bank_router, pay_router, trust_router
 
+# uvicorn's own logger is the one that is always wired to the console.
+logger = logging.getLogger("uvicorn.error")
+
+
+def ai_mode() -> str:
+    """'live' only when a model can actually be called; every other state is the demo parser."""
+    return "live" if not settings.demo_mode and settings.openai_api_key else "demo"
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     validate_deployment_settings()
     init_databases()
+    if ai_mode() == "live":
+        logger.info("AI mode: live (%s).", settings.openai_model)
+    else:
+        logger.warning(
+            "AI mode: demo - no model calls. Set DEMO_MODE=0 and OPENAI_API_KEY to enable the model."
+        )
     if settings.auto_seed_demo:
         from seed.reset import seed_if_empty
 
@@ -77,6 +92,7 @@ def health() -> dict[str, str | bool]:
         "category": "skincare",
         "payment_mode": settings.payment_adapter,
         "payment_ready": payment_ready,
+        "ai_mode": ai_mode(),
     }
 
 

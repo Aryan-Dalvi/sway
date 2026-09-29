@@ -91,3 +91,20 @@ def test_production_mode_accepts_an_explicit_secure_configuration() -> None:
         smtp_host=None,
     )
     validate_deployment_settings(secure)
+
+
+@pytest.mark.parametrize(
+    ("demo_mode", "api_key", "expected"),
+    [(True, "sk-test", "demo"), (False, None, "demo"), (False, "sk-test", "live")],
+)
+def test_health_reports_whether_the_model_is_actually_reachable(
+    monkeypatch: pytest.MonkeyPatch, demo_mode: bool, api_key: str | None, expected: str
+) -> None:
+    monkeypatch.setattr(
+        "app.main.settings",
+        dataclasses.replace(settings, demo_mode=demo_mode, openai_api_key=api_key),
+    )
+    with TestClient(app) as client:
+        body = client.get("/health").json()
+    assert body["ai_mode"] == expected
+    assert "sk-test" not in str(body)
