@@ -17,7 +17,7 @@ The browser only ever talks to the Vercel origin. That keeps the CSP (`connect-s
 
 ## 1. Backend PC
 
-```powershell
+```bash
 git clone https://github.com/Aryan-Dalvi/sway; cd sway
 uv sync --frozen
 ```
@@ -42,10 +42,13 @@ CORS_ORIGINS=https://<app>.vercel.app
 `CORS_ORIGINS` only matters for third-party sites embedding `widget.js`; add each one's exact
 https origin. `DEMO_MODE=0` + `OPENAI_API_KEY` enables live AI — set a spend cap first.
 
-```powershell
-.\.venv\Scripts\python.exe -m seed.reset          # prints the Mysa merchant key; keep it
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```bash
+uv run python -m seed.reset    # prints the Mysa merchant key; keep it
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+Always go through `uv run` (or activate `.venv`): a bare `python` from conda/system has no
+FastAPI and fails with `ModuleNotFoundError: No module named 'fastapi'`.
 
 Bind to `127.0.0.1`, not `0.0.0.0`: the tunnel is the only way in, and uvicorn trusts
 `X-Forwarded-Proto` only from loopback — which is what makes `HTTPS_ONLY=1` work.
