@@ -8,6 +8,7 @@ visa/
 node_modules/
 dist/
 build/
+/outputs/one-chat/
 .venv/
 venv/
 __pycache__/

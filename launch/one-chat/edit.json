@@ -1,0 +1,17 @@
+[
+  {"frame":0,"kind":"product","label":"Sway • finish typing A cleanser for dry skin?","readable":32,"read_until":91,"motion":"type, send and reflow"},
+  {"frame":76,"kind":"action","label":"Reply begins","motion":"the typing dots break free","carry":"sent bubble"},
+  {"frame":132,"kind":"copy","label":"The catalog opens around the reply","line":"A store you can talk to","role":"promise","readable":161,"read_until":242,"motion":"three expanding windows","carry":"three dots"},
+  {"frame":246,"kind":"result","label":"Two cleansers for dry skin","feature":"Catalog matches","carry":"side windows","readable":286,"read_until":352,"motion":"bottles into product cards"},
+  {"frame":370,"kind":"product","label":"Which one foams?","feature":"Follow-up","readable":402,"read_until":558,"carry":"both products","motion":"cards dock behind the shopper’s question"},
+  {"frame":452,"kind":"result","label":"Gentle Cloud Cleanser has a creamy foam.","readable":478,"read_until":554,"carry":"the two options","motion":"the matching product emerges"},
+  {"frame":570,"kind":"action","label":"Add the S$34.00 cleanser","readable":601,"read_until":672,"feature":"Add to cart","carry":"Gentle Cloud","motion":"the response grows into a card"},
+  {"frame":673,"kind":"action","label":"Check out with one item","readable":703,"read_until":788,"feature":"Checkout","carry":"product, price","motion":"dock product in basket"},
+  {"frame":790,"kind":"copy","line":"You decide when to pay","role":"control","label":"Consent","readable":818,"read_until":878,"carry":"checkout button","motion":"unfurl the button"},
+  {"frame":884,"kind":"action","feature":"Exact consent","label":"Review the merchant, item and total","readable":904,"read_until":995,"motion":"coral payment control settles","carry":"consent"},
+  {"frame":996,"kind":"action","feature":"Bank simulation","label":"Six digits. Confirm verification.","readable":1018,"read_until":1120,"carry":"S$34.00","motion":"keyed digits"},
+  {"frame":1120,"kind":"effect","label":"Six digits become a check","motion":"follow two arcs","carry":"verification"},
+  {"frame":1170,"kind":"result","label":"Order confirmed in chat","readable":1208,"read_until":1286,"feature":"Receipt","motion":"unroll receipt around checkmark","carry":"checkmark"},
+  {"frame":1286,"kind":"copy","label":"See question and receipt together","line":"Checkout stays in the chat","role":"proof","readable":1310,"read_until":1405,"carry":"receipt","motion":"return to first question"},
+  {"frame":1412,"kind":"brand","label":"Sway","line":"Your store’s AI shopping agent","role":"signature","carry":"Sway avatar","motion":"settle into the storefront wordmark","readable":1496,"read_until":1600}
+]
