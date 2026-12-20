@@ -2,6 +2,14 @@
 
 Sway turns a skincare catalog into a chat storefront. Shoppers can ask follow-up questions, compare products and check out in the same conversation.
 
+## Watch the demo
+
+Watch a shopper go from “A cleanser for dry skin?” to a confirmed S$34 order in this 27-second animation of the demo.
+
+https://github.com/user-attachments/assets/20304ec7-b4bd-40cd-a10d-9a947d63e624
+
+[Play in browser](https://aryan-dalvi.github.io/sway/docs/media/sway-one-chat.mp4) · [MP4](docs/media/sway-one-chat.mp4) · [Film source and credits](launch/one-chat/README.md)
+
 ## Choose a storefront
 
 | [Add a widget to your website](#add-a-widget-to-your-website) | [Share a standalone storefront](#share-a-standalone-storefront) |
@@ -53,14 +61,6 @@ To move the button, set `data-position="bottom-left"`. The widget uses Sway’s 
 Ask “What categories do you have?” Select **View** next to a category, add an item to the cart and check the price against your catalog. For later catalog uploads, review the proposed changes and select **Republish changes**. The script, link and QR code stay the same.
 
 If you see `localhost` or `127.0.0.1` in the link or script, it’s for local testing. Ask the person hosting Sway to [configure the public address](docs/run-sway.md#host-a-demo-on-vercel) before sharing it.
-
-## Watch the demo
-
-Watch a shopper go from “A cleanser for dry skin?” to a confirmed S$34 order in this 27-second animation of the demo.
-
-https://github.com/user-attachments/assets/20304ec7-b4bd-40cd-a10d-9a947d63e624
-
-[Play in browser](https://aryan-dalvi.github.io/sway/docs/media/sway-one-chat.mp4) · [MP4](docs/media/sway-one-chat.mp4) · [Film source and credits](launch/one-chat/README.md)
 
 ## Features
 
