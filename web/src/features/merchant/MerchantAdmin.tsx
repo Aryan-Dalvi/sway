@@ -489,7 +489,7 @@ export function MerchantAdmin({ onNavigate }: { onNavigate?: (path: string) => v
               <div className="section-heading"><Store size={20} /><h2>Your shop</h2></div>
               <div className="field-grid">
                 <label>Merchant name<input value={config.name} onChange={(event) => setConfig({ ...config, name: event.target.value })} /></label>
-                <label>Category<input value="Skincare" readOnly aria-readonly="true" /><small>Fixed for Phase 0</small></label>
+                <label>Category<input value="Skincare" readOnly aria-readonly="true" /><small>Only skincare is currently supported.</small></label>
                 <label>Currency<span className="select-field">SGD <ChevronDown size={15} /></span></label>
                 <label className="accent-control">Brand accent
                   <span className={`color-field ${accentValid ? "" : "is-invalid"}`}>

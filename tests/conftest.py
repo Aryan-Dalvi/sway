@@ -1,17 +1,27 @@
-"""Test environment: the suite must never reach a live model or a live payment network.
-
-app/settings.py loads .env, so without these forced a developer's real OPENAI_API_KEY or
-PAYMENT_ADAPTER=visa would make the suite billable, slow, non-deterministic, and — for
-payments — dependent on a real sandbox being reachable and fully configured. Both are set
-before app.settings is first imported - its Settings dataclass reads the environment once,
-when its class body executes.
-"""
+"""Run the API suite with disposable storage and offline integrations."""
 
 from __future__ import annotations
 
 import os
 import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+# Fixtures reset both databases. Set paths before importing app.settings, which reads
+# the environment once. The seed and demo login also use the database's parent directory.
+_storage = TemporaryDirectory(prefix="sway-pytest-")
+_root = Path(_storage.name)
+os.environ["DATABASE_PATH"] = str(_root / "sway.db")
+os.environ["ISSUER_DATABASE_PATH"] = str(_root / "issuer.db")
+os.environ["AGENT_PRIVATE_KEY_PATH"] = str(_root / "agent-ed25519.pem")
+os.environ["RECEIPT_OUTBOX_PATH"] = str(_root / "outbox")
+os.environ["SMTP_HOST"] = ""
+os.environ["OPENAI_API_KEY"] = ""
+os.environ["DEMO_MERCHANT_KEY"] = ""
+os.environ["DEMO_CONSUMER_PASSWORD"] = "mysa-demo-password"
+os.environ["DEMO_MERCHANT_ID"] = "m_mysa"
+os.environ["TEST_CARD_ONLY"] = "1"
+os.environ["HTTPS_ONLY"] = "0"
 os.environ["DEMO_MODE"] = "1"
 os.environ["PAYMENT_ADAPTER"] = "simulator"
 os.environ["DEPLOYMENT_ENV"] = "test"

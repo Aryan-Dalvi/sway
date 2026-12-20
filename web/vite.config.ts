@@ -1,8 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Four people and several AI windows run this repo at once, so a second stack has to be
-// able to come up beside a first one rather than fighting it for a port.
+// WEB_PORT and API_PROXY_TARGET let local instances use separate ports.
 // Declared rather than pulled in from @types/node: this is the only Node global the config
 // touches, and the app itself has no Node types and does not need them.
 declare const process: { env: Record<string, string | undefined> };

@@ -346,11 +346,7 @@ def test_the_duplicate_consent_route_does_not_exist(client) -> None:
 
 
 def test_trust_log_cannot_be_written_through_the_bank_simulator(client) -> None:
-    """The bank routes take a session_id purely to write into that session's trust log.
-
-    Unguarded, that let anyone append entries to another shopper's audit trail - the record
-    the demo asks judges to read as evidence.
-    """
+    """A caller cannot append issuer events to another shopper's audit trail."""
     victim = client.post("/agent/session", json={"merchant_id": "m_mysa"}).json()
     attacker = client.post("/agent/session", json={"merchant_id": "m_mysa"}).json()
     challenge = {

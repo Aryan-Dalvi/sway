@@ -89,7 +89,7 @@ test("merchant onboarding and both deployment options render", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Make your catalog conversational" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Website widget" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hosted storefront" })).toBeVisible();
-  await expect(page.getByText("Fixed for Phase 0")).toBeVisible();
+  await expect(page.getByText("Only skincare is currently supported.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open hosted storefront QR code" })).toBeVisible();
   const template = page.getByRole("link", { name: /Download the Excel template/ });
   await expect(template).toBeVisible();

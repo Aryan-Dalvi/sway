@@ -3,7 +3,7 @@ type VisaBrandMarkProps = {
 };
 
 /**
- * Visa's official blue Brand Mark, served locally so the demo never depends on venue Wi-Fi.
+ * Serve Visa's blue Brand Mark locally so it also loads offline.
  * Source: https://cdn.visa.com/v2/assets/images/logos/visa/blue/logo.png
  */
 export function VisaBrandMark({ className = "" }: VisaBrandMarkProps) {

@@ -7,8 +7,8 @@ carts, approved authorizations, orders and trust events, exactly as the live cod
 
 Two properties matter and are both deliberate:
 
-* It is **fully deterministic** - the same day plan, roster and baskets every time, so a demo
-  rehearsed at midnight shows the same numbers on stage, and a reset never changes the story.
+* It is **deterministic**. Each reset reproduces the same daily totals, customers and baskets
+  relative to the seed date.
 * It is **inert** - historic sessions get no session-token hash, so none of them can be resumed
   or spent against. They are a ledger to read, not credentials.
 

@@ -2,19 +2,11 @@
 
 Talks to `POST {VISA_API_BASE_URL}{VISA_ENDPOINT_PATH}` over mutual TLS, with HTTP Basic
 Auth layered on top, and Message Level Encryption (JWE) on sensitive request/response
-fields. This module owns exactly one thing: producing a real authorization decision from
-Visa. It has no knowledge of carts, mandates, or orders — `payments/service.py` still owns
-all of that, unchanged, and only swaps in this adapter for the one step that used to
-fabricate a result.
+fields. This adapter requests sandbox authorization only. Cart pricing, consent and order
+creation stay in `payments/service.py`. Capture, sale, refunds and voids are unsupported.
 
-Scope, deliberately: authorization only. No capture, sale, refund, void, or verification —
-those need separate acquirer pre-approval this hackathon does not have.
-
-Everything here is best-effort against Visa's real schema. The exact field names inside
-Tx/Envt/Cntxt/AdddmData are built from the shape described when this was commissioned, not
-from a verified copy of Visa's published OpenAPI spec — treat `_build_body` as the one
-place to correct against the real Postman collection if a live call comes back schema-
-rejected rather than declined.
+The request schema has not been verified against a live sandbox. If Visa rejects the
+request format, check `_build_body` against the schema for the configured project.
 """
 
 from __future__ import annotations

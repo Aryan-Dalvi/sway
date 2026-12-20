@@ -367,8 +367,7 @@ async def interpret(
             for product in (catalog or [])
         ],
     }
-    # One retry: transient APIConnectionError is common on venue wifi and fails fast,
-    # so a retry costs far less than silently degrading to the canned parser.
+    # Retry transient connection failures once before falling back to the local parser.
     client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=8.0, max_retries=1)
     text_options: dict[str, Any] = {
         "format": {

@@ -189,7 +189,7 @@ def create_session(
     client_host = request.client.host if request.client else "-"
     check_rate_limit(f"agent-session:{client_host}", PUBLIC_SESSION_LIMIT)
     if body.category != "skincare":
-        raise api_error(400, "VALIDATION", "The Phase 0 agent supports skincare only.")
+        raise api_error(400, "VALIDATION", "Sway currently supports skincare stores only.")
     with connect() as connection:
         merchant = connection.execute(
             "SELECT * FROM merchants WHERE merchant_id=?", (body.merchant_id,)

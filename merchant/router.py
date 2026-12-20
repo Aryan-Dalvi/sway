@@ -142,17 +142,9 @@ def merchant_profile(merchant_id: str) -> dict[str, Any]:
 def demo_store() -> dict[str, Any]:
     """The seeded demo store's credentials, for the admin page's one-click demo sign-in.
 
-    Every other merchant route asks who is calling. This one answers that question for one
-    specific store, on purpose: a judge with 90 seconds should not have to find a key in a
-    file before they can see the product. The trade is written down rather than hidden —
-
-    - it serves **only** ``settings.demo_merchant_id``, never a merchant named by the caller;
-    - the key comes from ``var/merchant-key.txt``, which only exists where the seed has been
-      run, so a deployment that was never seeded has nothing to give away;
-    - ``DEMO_LOGIN_ENABLED=0`` turns it off outright.
-
-    `available: false` is a normal answer, not an error: the admin page simply does not offer
-    the demo button.
+    When explicitly enabled, this public endpoint checks the key file written by
+    ``seed.reset`` against the configured demo merchant. The caller cannot select a store.
+    The admin page hides the button when sign-in is disabled or the key is unavailable.
     """
     unavailable = {"available": False, "merchant_id": None, "name": None, "api_key": None}
     if not settings.demo_login_enabled:
@@ -185,7 +177,7 @@ def onboard(body: OnboardRequest, request: Request) -> dict[str, Any]:
     client_host = request.client.host if request.client else "-"
     check_rate_limit(f"merchant-onboard:{client_host}", PUBLIC_ONBOARD_LIMIT)
     if body.category != "skincare":
-        raise api_error(400, "VALIDATION", "The Phase 0 agent supports skincare only.")
+        raise api_error(400, "VALIDATION", "Sway currently supports skincare stores only.")
     if body.size not in {"sme", "enterprise"}:
         raise api_error(400, "VALIDATION", "Merchant size must be sme or enterprise.")
     merchant_id = new_id("m")
@@ -604,7 +596,7 @@ def catalog_search(
     if not merchant_id:
         raise api_error(400, "VALIDATION", "A merchant_id is required to search a catalog.")
     if category != "skincare":
-        raise api_error(400, "VALIDATION", "The Phase 0 catalog supports skincare only.")
+        raise api_error(400, "VALIDATION", "The catalog currently supports skincare only.")
     limit = max(1, min(limit, 5))
     try:
         attr_filters = json.loads(attrs) if attrs else {}
