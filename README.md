@@ -1,87 +1,74 @@
 # Sway
 
-Sway turns a skincare catalog into a storefront where shoppers can ask questions, compare products and complete checkout in one chat.
+Sway turns a skincare catalog into a chat storefront. Shoppers can ask follow-up questions, compare products and check out in the same conversation.
 
-[Run locally](#run-locally) · [Deploy on Vercel](#deploy-on-vercel) · [Watch the demo](#watch-the-demo) · [Features](#features)
+## Choose a storefront
 
-## Run locally
+| [Add a widget to your website](#add-a-widget-to-your-website) | [Share a standalone storefront](#share-a-standalone-storefront) |
+| --- | --- |
+| Keep your current site. Add one script so shoppers can open a chat panel on the page. | Get a full-page shop with a link and QR code. No website or code editor required. |
+| [![Sway chat and cart open over a sample retailer’s website](docs/screenshots/website-widget.jpg)](docs/screenshots/website-widget.jpg) | [![The same cleansers and cart on a standalone Mysa Skin page](docs/screenshots/hosted-storefront.jpg)](docs/screenshots/hosted-storefront.jpg) |
 
-Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.11+ and Node.js 22.12+ with npm. The demo needs no OpenAI key or `.env` file.
+[Set up your store](#set-up-your-store) once to use either option or both. They share a catalog, branding and checkout. If you’ve already published, go to **Store setup → Go live** on your dashboard.
 
-**Terminal 1 · Install and start the API**
-
-Start with a fresh clone. **Skip `seed.reset` on later runs.** It replaces both local databases with sample data for Mysa Skin.
-
-```sh
-git clone https://github.com/Aryan-Dalvi/sway.git
-cd sway
-npm --prefix web ci
-uv run --frozen python -m seed.reset
-uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-**Terminal 2 · Start the storefront**
-
-Open a second terminal in the `sway` directory.
-
-```sh
-cd web
-npm exec -- vite --host 127.0.0.1 --port 5173
-```
-
-Open the [Mysa Skin storefront](http://127.0.0.1:5173/storefront?merchant=m_mysa). The [health check](http://127.0.0.1:5173/api/health) should report `demo` for AI and `simulator` for payments.
-
-## Deploy on Vercel
-
-1. Run FastAPI on a separate HTTPS host with private persistent storage for `var/`. Configure the [deployment settings](docs/deployment-security.md) and seed the demo once on that host.
-2. Replace `BACKEND_HOST_HERE` in [web/vercel.json](web/vercel.json) with the API hostname, without `https://`. Commit the change. Import the repo into Vercel and set **Root Directory** to `web`.
-3. Set the API’s `WEB_BASE_URL` and `CORS_ORIGINS` to the Vercel origin and `API_BASE_URL` to that origin plus `/api`. Restart the API and check `/api/health` on the deployed site.
-
-The [Vercel walkthrough](docs/deploy-vercel.md) covers HTTPS tunnels and deployment checks. Use `DEMO_MODE=1` to skip paid model calls.
+[Watch the demo](#watch-the-demo) · [Features](#features) · [Self-host Sway](docs/run-sway.md)
 
 > [!IMPORTANT]
-> Use synthetic data and the prefilled test card only. The payment simulator never charges a card. The optional VisaNet Connect adapter targets the sandbox.
+> This prototype uses simulated payments. Use sample data and the prefilled test card only. No real card is charged.
+
+## Set up your store
+
+Open the Sway address your team provides. If you’re running Sway yourself, start with the [local demo or hosting guide](docs/run-sway.md).
+
+1. Select **For merchants** (`/admin/setup` opens the setup screen directly). Enter your store name and business size, then click **Create my store**. Save the private key Sway shows once. Use **I have a store key** to sign in again.
+2. Choose a color and optional logo under **Your shop**. In **Your catalog**, upload a CSV, XLSX or JSON file. Starting from scratch? Select **Download the Excel template**, replace the sample rows with your own products and unique SKUs, then upload the file.
+3. Review the column mappings and every page of products. Check any skipped rows and the proposed changes, then select **Publish agent**.
+4. On the dashboard, select **Store setup** (the gear icon) and scroll to **Go live**. Both options are ready to copy.
+
+### Add a widget to your website
+
+Use this option if your site allows custom JavaScript. If it only accepts links, use the [standalone storefront](#share-a-standalone-storefront).
+
+1. In **Go live → Website widget**, click **Copy**. The script includes your public merchant ID. Never paste your private store key into your website.
+2. Paste it once in your site builder’s footer scripts field. If you edit HTML, place it just before `</body>` in your shared page template.
+3. Publish your site and reload it. Click the bottom-right chat button. Your shop should open in a panel over the current page.
+
+Your copied script will look like this example, with your Sway domain and merchant ID already filled in.
+
+```html
+<script src="https://sway.example.com/widget.js"
+        data-merchant="m_example" data-position="bottom-right"></script>
+```
+
+To move the button, set `data-position="bottom-left"`. The widget uses Sway’s own catalog and cart. It does not sync with your site’s existing inventory or checkout.
+
+### Share a standalone storefront
+
+1. In **Go live → Hosted storefront**, click **Copy** to get your shop link. It looks like `https://sway.example.com/storefront?merchant=m_example`.
+2. Open the link in a private browser window. Your branded shop should fill the page without asking for a store key.
+3. Add the link to your social profile or a **Shop now** button, or send it directly. The QR code beside the link opens the same page on a phone.
+
+### Check your storefront
+
+Ask “What categories do you have?” Select **View** next to a category, add an item to the cart and check the price against your catalog. For later catalog uploads, review the proposed changes and select **Republish changes**. The script, link and QR code stay the same.
+
+If you see `localhost` or `127.0.0.1` in the link or script, it’s for local testing. Ask the person hosting Sway to [configure the public address](docs/run-sway.md#host-a-demo-on-vercel) before sharing it.
 
 ## Watch the demo
 
+Watch a shopper go from “A cleanser for dry skin?” to a confirmed S$34 order in this 27-second animation of the demo.
+
 https://github.com/user-attachments/assets/20304ec7-b4bd-40cd-a10d-9a947d63e624
 
-[Watch One Chat in your browser](https://aryan-dalvi.github.io/sway/docs/media/sway-one-chat.mp4) · [MP4](docs/media/sway-one-chat.mp4) · [Film source and credits](launch/one-chat/README.md)
-
-This 27-second animation follows a shopper from “A cleanser for dry skin?” to a confirmed S$34 order. It uses a simplified view of the demo and a simulated payment.
-
-## Try it yourself
-
-1. **Ask and compare.** In the [storefront](http://127.0.0.1:5173/storefront?merchant=m_mysa), ask “I have dry sensitive skin, what should I use?” Then send “Compare these” and choose a product.
-2. **Sign in for checkout.** Use the sample account `demo@mysa.test` with password `mysa-demo-password` to load its saved delivery address. Your cart carries over.
-3. **Confirm the order.** Select **Checkout**, keep the prefilled card, review the total and choose **Confirm & pay**. Enter `492118` at the simulated bank prompt. The receipt appears in the conversation.
-
-To see the merchant side, open the [dashboard](http://127.0.0.1:5173/admin), select **I have a store key** and paste the key from `var/merchant-key.txt`. Keep that file private.
+[Play in browser](https://aryan-dalvi.github.io/sway/docs/media/sway-one-chat.mp4) · [MP4](docs/media/sway-one-chat.mp4) · [Film source and credits](launch/one-chat/README.md)
 
 ## Features
 
-| Task | What Sway does |
-| --- | --- |
-| Set up a shop | [Merchant setup](http://127.0.0.1:5173/admin/setup) imports CSV, Excel or JSON catalogs. Review column mappings, rejected rows and product images before publishing. |
-| Publish the storefront | Customize the logo and accent color. Share a hosted store or add the [chat widget](http://127.0.0.1:5173/widget-demo.html) to an existing site with one script tag. |
-| Find the right product | Ask about skin type, ingredients or a routine. Compare prices, ratings and availability from the current store’s catalog. |
-| Control spending | Set a spending limit and approve the exact cart, total and delivery address. The Trust Rail shows the checks behind each order. |
-| Manage the store | Track sales, customers and product performance. The dashboard flags low stock, missing photos, abandoned carts and failed checkouts. |
+- **Shopping assistant.** Ask about ingredients, skin types and routines. Compare up to three products using the store’s prices, ratings and availability.
+- **Checkout.** Set a spending limit, review the exact cart and delivery address, and approve the total. Verification and the receipt stay in the conversation.
+- **Catalog management.** Review [catalog imports](docs/catalog-ingestion.md#the-catalog-template) before publishing. To add photos to live products, upload a ZIP with filenames matching product names or SKUs.
+- [**Merchant dashboard**](docs/screenshots/merchant-dashboard.png). Track revenue, orders and customers. See which products need restocking and which checkouts failed.
 
-[Widget screenshot](docs/screenshots/embedded-widget.png) · [Dashboard screenshot](docs/screenshots/merchant-dashboard.png)
+## For developers
 
-## Development
-
-The [React and TypeScript frontend](web/src/) talks to a [FastAPI service](app/) backed by SQLite. The [shopping agent](agent/) can use OpenAI to interpret questions. Product facts come from the [merchant catalog](merchant/). The [payment service](payments/) calculates totals, verifies signed approvals and creates orders without a model.
-
-To enable live language features, set `DEMO_MODE=0` and `OPENAI_API_KEY` in a local `.env` using [.env.example](.env.example) as a reference. Model calls can incur charges.
-
-Run the backend checks and frontend build from the repository root.
-
-```sh
-uv run --frozen --extra dev ruff check app agent merchant payments seed scripts tests
-uv run --frozen --extra dev python -m pytest -q
-npm --prefix web run build
-```
-
-[Architecture](docs/architecture-flowchart.md) · [API contracts](docs/contracts.md) · [Catalog imports](docs/catalog-ingestion.md) · [Merchant dashboard](docs/merchant-dashboard.md) · [Security](docs/security.md) · [Testing](docs/testing.md)
+[Run locally](docs/run-sway.md#run-locally) · [Host the demo](docs/run-sway.md#host-a-demo-on-vercel) · [Development and tests](docs/run-sway.md#development-and-tests) · [Architecture](docs/architecture-flowchart.md) · [API contracts](docs/contracts.md)
