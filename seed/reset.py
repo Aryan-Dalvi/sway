@@ -39,7 +39,7 @@ def _demo_merchant_key() -> str:
 
 
 def _demo_consumer_password() -> str:
-    return os.getenv("DEMO_CONSUMER_PASSWORD", "mysa-demo-password")
+    return os.getenv("DEMO_CONSUMER_PASSWORD") or "mysa-demo-password"
 
 
 def seed() -> None:
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     reset()
     print("Sway databases reset and Mysa Skin seeded.")
     print(f"  merchant API key -> {MERCHANT_KEY_FILE} (paste into the admin page)")
-    print(f"  demo shopper     -> {DEMO_CONSUMER_EMAIL} / {_demo_consumer_password()}")
+    print(f"  demo shopper     -> {DEMO_CONSUMER_EMAIL}")
     totals = demo_history_totals()
     print(
         f"  demo history     -> {totals['orders']} orders, {totals['customers']} customers, "

@@ -25,12 +25,11 @@ test("a brand new merchant can sign up and gets their own store", async ({ page 
   await expect(page.locator(".storefront-link span")).toHaveText(storeName, { timeout: 30_000 });
   const key = (await page.locator(".key-banner code").innerText()).trim();
   expect(key).toMatch(/^mk_/);
-  await page.screenshot({ path: "test-results/mm-2-key.png" });
+  await page.screenshot({ path: "test-results/mm-2-key.png", mask: [page.locator(".key-banner code")] });
 
   // The dashboard is THIS store, not the seeded demo store.
   const hosted = await page.locator(".storefront-link").getAttribute("href");
   const merchantId = new URL(hosted ?? "", page.url()).searchParams.get("merchant") ?? "";
-  console.log(`  created ${merchantId} with key ${key.slice(0, 6)}…`);
   expect(merchantId).toMatch(/^m_/);
 
   // Dismissing the reminder keeps it dismissed across a reload.
