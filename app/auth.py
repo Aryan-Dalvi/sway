@@ -34,9 +34,7 @@ SESSION_TTL_HOURS = 12
 # Credential-guessing throttle. In-process and therefore per-worker: enough to stop a script
 # hammering one account, not a substitute for a shared limiter behind a real deployment.
 ATTEMPT_WINDOW_SECONDS = 300
-# Guessing one account's password is the thing to stop hard. Signing several people up from
-# one network — a shared office, a demo booth, a conference NAT — is ordinary, so that limit
-# is looser: it exists to blunt scripted enumeration, not to turn a crowd away.
+# Sign-ups allow a larger burst because several shoppers may share a network.
 PASSWORD_ATTEMPT_LIMIT = 8
 SIGNUP_ATTEMPT_LIMIT = 30
 PUBLIC_SESSION_LIMIT = 60

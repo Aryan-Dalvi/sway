@@ -1,6 +1,6 @@
 # Sway
 
-Sway turns a skincare catalog into a chat storefront. Shoppers can ask follow-up questions, compare products and check out in the same conversation.
+Sway turns a skincare catalog into a chat storefront. Shoppers can ask follow-up questions, compare products and try a simulated checkout in the same conversation.
 
 ## Watch the demo
 
@@ -19,17 +19,21 @@ https://github.com/user-attachments/assets/20304ec7-b4bd-40cd-a10d-9a947d63e624
 
 [Set up your store](#set-up-your-store) once to use either option or both. They share a catalog, branding and checkout. If you’ve already published, go to **Store setup → Go live** on your dashboard.
 
-[Watch the demo](#watch-the-demo) · [Features](#features) · [Self-host Sway](docs/run-sway.md)
+[Try the sample store](#try-the-sample-store) · [Features](#features) · [Self-host Sway](docs/run-sway.md)
 
 > [!IMPORTANT]
 > This prototype uses simulated payments. Use sample data and the prefilled test card only. No real card is charged.
 
+## Try the sample store
+
+Follow the [local setup guide](docs/run-sway.md#run-locally) to start Mysa Skin. No OpenAI key is needed. Ask “Which cleansers suit dry skin?” and then “Compare these.” Add a cleanser to the cart and [place a test order](docs/run-sway.md#try-a-test-order-with-mysa-skin) to see the confirmation, simulated bank check and receipt.
+
 ## Set up your store
 
-Open the Sway address your team provides. If you’re running Sway yourself, start with the [local demo or hosting guide](docs/run-sway.md).
+Open your Sway homepage. If you need a public address for your store, follow the [hosting guide](docs/run-sway.md#host-a-demo-on-vercel).
 
 1. Select **For merchants** (`/admin/setup` opens the setup screen directly). Enter your store name and business size, then click **Create my store**. Save the private key Sway shows once. Use **I have a store key** to sign in again.
-2. Choose a color and optional logo under **Your shop**. In **Your catalog**, upload a CSV, XLSX or JSON file. Starting from scratch? Select **Download the Excel template**, replace the sample rows with your own products and unique SKUs, then upload the file.
+2. Choose a color and optional logo under **Your shop**. In **Your catalog**, upload a CSV, XLSX or JSON file. Starting from scratch? Select **Download the Excel template**, replace the sample rows and upload the completed workbook. Each row needs a unique SKU, title, price, stock count and ingredients.
 3. Review the column mappings and every page of products. Check any skipped rows and the proposed changes, then select **Publish agent**.
 4. On the dashboard, select **Store setup** (the gear icon) and scroll to **Go live**. Both options are ready to copy.
 
@@ -71,4 +75,8 @@ If you see `localhost` or `127.0.0.1` in the link or script, it’s for local te
 
 ## For developers
 
-[Run locally](docs/run-sway.md#run-locally) · [Host the demo](docs/run-sway.md#host-a-demo-on-vercel) · [Development and tests](docs/run-sway.md#development-and-tests) · [Architecture](docs/architecture-flowchart.md) · [API contracts](docs/contracts.md)
+The React storefront and merchant dashboard share a FastAPI service and SQLite storage. The assistant can use OpenAI for language tasks. The server prices the cart, verifies consent and creates the order without a model.
+
+- [Run locally](docs/run-sway.md#run-locally) · [Run the test suites](docs/testing.md) · [Host a demo](docs/run-sway.md#host-a-demo-on-vercel)
+- [Architecture](docs/architecture-flowchart.md) · [API contracts](docs/contracts.md) · [Tenant isolation](docs/security.md) · [Deployment checklist](docs/deployment-security.md)
+- [Shopper and merchant journeys](docs/ux.md) · [Catalog imports](docs/catalog-ingestion.md) · [Dashboard metrics](docs/merchant-dashboard.md) · [Roadmap](docs/roadmap.md)

@@ -1,6 +1,6 @@
 # Run or host Sway
 
-Sway runs one web app and one API for all merchants. If your team already runs Sway, [set up your store](../README.md#set-up-your-store) to get a widget, a standalone shop link or both.
+Sway runs one web app and one API for all merchants. If you already have a Sway address, [set up your store](../README.md#set-up-your-store) to get a widget, a standalone shop link or both.
 
 - [Run locally](#run-locally) to try the Mysa Skin sample store on this computer.
 - [Host a demo on Vercel](#host-a-demo-on-vercel) to give merchants a public Sway address.
@@ -18,14 +18,14 @@ git clone https://github.com/Aryan-Dalvi/sway.git
 cd sway
 npm --prefix web ci
 uv run --frozen python -m seed.reset
-uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000
+WEB_BASE_URL=http://127.0.0.1:5173 uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 In **terminal 2**, start the web app from the `sway` directory.
 
 ```sh
 cd web
-npm exec -- vite --host 127.0.0.1 --port 5173
+API_PROXY_TARGET=http://127.0.0.1:8000 npm exec -- vite --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 Open [Store setup](http://127.0.0.1:5173/admin/setup) to create a shop, or compare the [widget demo](http://127.0.0.1:5173/widget-demo.html) and [standalone demo](http://127.0.0.1:5173/storefront?merchant=m_mysa). The [health check](http://127.0.0.1:5173/api/health) should report `demo` for AI and `simulator` for payments.
@@ -63,7 +63,7 @@ The [React and TypeScript frontend](../web/src/) talks to a [FastAPI service](..
 
 To enable live language features, set `DEMO_MODE=0` and `OPENAI_API_KEY` in a local `.env` using [.env.example](../.env.example) as a reference. Model calls can incur charges.
 
-Run the backend checks and frontend build from the repository root.
+Run the backend checks and frontend build from the repository root. For the full Playwright suite, follow the [browser test setup](testing.md#browser-tests). It uses dedicated sample databases and a local widget host.
 
 ```sh
 uv run --frozen --extra dev ruff check app agent merchant payments seed scripts tests

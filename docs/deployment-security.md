@@ -1,9 +1,6 @@
 # Hosting Sway safely
 
-Last reviewed: **2026-09-08 14:45 SGT (T+243:45)**. The event timeline is over; this is a
-post-event release-hardening recommendation for the team and Y4 to approve.
-
-## Decision
+## Deployment scope
 
 The current application can be placed on the public internet as a **demonstration with synthetic
 data and simulated payments** after the checklist below is satisfied. It is **not** a production
@@ -67,7 +64,7 @@ restart and are not shared between workers.
 
 ## Hosting-edge controls
 
-Time-box this gate to **30 minutes** for every deployment or configuration change:
+Check these controls after each deployment or configuration change.
 
 1. Serve the frontend and API only over HTTPS; redirect HTTP at the edge and enable HSTS.
 2. Serve only the compiled `web/dist` directory. Add response headers at the static host:
@@ -85,15 +82,10 @@ Time-box this gate to **30 minutes** for every deployment or configuration chang
 
 ## Release gate
 
-Run from a clean clone using the lock files:
+Run the [backend, build and browser checks](testing.md) from a clean clone using the
+lock files. Then check runtime dependencies and scan the Git history for secrets.
 
-```powershell
-uv sync --frozen --extra dev
-npm --prefix web ci
-.\.venv\Scripts\python.exe -m ruff check app agent merchant payments seed scripts tests
-.\.venv\Scripts\python.exe -m pytest -q
-npm --prefix web run build
-npm --prefix web run test:e2e
+```sh
 npm --prefix web audit --omit=dev
 gitleaks git . --redact
 ```

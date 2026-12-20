@@ -1,8 +1,6 @@
 # Catalog ingestion contract
 
-Status: approved recommendation for the Phase 0 skincare merchant workflow.
-
-## Format decision
+## Supported formats
 
 Use a constrained `.xlsx` workbook as the primary merchant-facing upload. It is familiar to SME
 operators, supports typed cells and validation lists, and can carry instructions without mixing them
@@ -28,16 +26,16 @@ Required fields:
 |---|---|---|
 | `sku` | text | Unique, stable merchant identifier |
 | `title` | text | Product-facing name |
-| `description` | text | Merchant-provided factual copy |
 | `price` | decimal | Major currency units, non-negative |
-| `currency` | text | Three-letter currency code, for example `SGD` |
 | `stock` | integer | Non-negative available quantity |
+| `ingredients` | text | Ingredient list for the product |
 
 Recommended evidence fields:
 
 | Field | Type | Purpose |
 |---|---|---|
-| `ingredients` | text | Merchant ingredient/INCI evidence |
+| `description` | text | Merchant-provided factual copy |
+| `currency` | text | Defaults to the store currency. If provided, it must match. |
 | `product_type` | text | Existing merchant classification; cleaner may normalize it |
 | `skin_types` | text | Delimited merchant claims |
 | `concerns` | text | Delimited merchant claims |
@@ -47,9 +45,8 @@ Recommended evidence fields:
 | `usage_time` | text | Explicit morning/evening guidance |
 | `image_url` | URL | SKU-linked product image |
 | `rating_avg` | decimal | Optional merchant/source rating |
-| `rating_count` | integer | Optional rating sample size |
+| `rating_count` | integer | Required when supplying a rating average |
 | `size_ml` | decimal | Optional volume |
-| `source_url` | URL | Audit source for collected or enriched rows |
 
 Do not put instructions to the agent in any product cell. Catalog text is always untrusted data.
 Unknown values should be blank rather than guessed.
@@ -143,11 +140,20 @@ stands. Unrecognised columns are surfaced here too, as a note.
    `/catalog` path is an alias). The response is a staged preview; it does not change live products.
 2. Review every page with `GET /merchant/{merchant_id}/catalog/uploads/{upload_id}` using `offset`
    and `limit`.
-3. Choose the preview's `replace` or `upsert` plan. Replace is blocked while any row is held for
-   review because it could otherwise delete products unintentionally.
+3. Inspect the preview's `replace` and `upsert` plans. Setup selects `upsert` when rows
+   are skipped to preserve existing products. A full replacement can remove products
+   absent from the upload and is blocked if any rows are held for review.
 4. Publish through `POST /merchant/{merchant_id}/catalog/uploads/{upload_id}/approve` with the exact
    plan `approval_token`, its required reviewed-row count, and the selected mode.
 
 Approval tokens bind the preview, base catalog, mode, and removal plan. A changed live catalog or
 stale preview must be reviewed again. The original upload, parsed rows, classifications, evidence,
 taxonomy version, model/prompt provenance, and publication result remain auditable.
+
+## Sample workbooks
+
+The [import example](../outputs/01a04c55-25c7-7382-9ab7-43cc8b274ec6/sigi-skin-unclean-catalog.xlsx)
+uses inconsistent headings and formats. Compare it with the
+[normalized reference](../outputs/01a04c55-25c7-7382-9ab7-43cc8b274ec6/sigi-skin-clean-control.xlsx)
+to review how the same products can be represented. The workbooks include source notes
+and synthetic stock counts. For a new upload, use the current template from **Your catalog**.

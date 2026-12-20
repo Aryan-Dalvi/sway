@@ -1,10 +1,8 @@
 # Tenant isolation — who can reach what
 
-Written after an audit found that no endpoint authenticated anyone. This is the model the code
-now enforces, the reasoning behind it, and what is still open.
-
-Regression tests: [`tests/test_isolation.py`](../tests/test_isolation.py). Findings and the
-before/after evidence: [`docs/testing.md`](./testing.md).
+Sway authenticates a store, a shopper and a shopping session separately. The
+[isolation tests](../tests/test_isolation.py) exercise these boundaries. See the
+[test guide](testing.md) for commands and [API contracts](contracts.md) for request examples.
 
 ---
 
@@ -16,8 +14,8 @@ before/after evidence: [`docs/testing.md`](./testing.md).
 | Consumer token | `Authorization: Bearer …` | `POST /consumer/register` / `login` | which shopper you are |
 | Session token | `X-Session-Token` | `POST /agent/session`, once | you opened **this** shopping session |
 
-Secrets are never stored in the clear: tokens are random 256-bit values kept as SHA-256
-digests, passwords use scrypt with a per-row salt, and every comparison is constant-time.
+The database stores digests of these credentials. Passwords use scrypt with a per-row
+salt. The seed command writes the sample store key to a private local file for setup.
 A merchant row with no key on record is treated as **locked, not open** — an unkeyed row means
 a seeding or migration gap, and failing closed is the only safe reading of it.
 
@@ -42,17 +40,14 @@ server-side on every interpretation and rejects any `selected_sku` that was not 
 screen. That is a property of the code path, not of the prompt — a model that is talked into
 asking for another merchant's catalog still cannot get it.
 
-**The agent cannot write anything.** The `agent/` module holds no write path to merchants,
-products, or configuration. Its only writes are to its own session row (visible SKUs, profile)
-and, through `payments/`, to carts and mandates it is entitled to. Catalog and configuration
-changes exist only behind a merchant key, which the agent never holds.
+**Shopping sessions cannot edit a store.** The agent updates session state, including
+visible SKUs and preferences, and invokes the payment service for checkout. Editing a
+catalog or changing store configuration requires a separate merchant key.
 
 ## Buyer isolation
 
-Identity is never read from a request body. `POST /agent/session` takes no `consumer_id`; it
-reads the consumer token, or treats the session as anonymous. While identity came from the
-body, anyone could open a session as any shopper and have that shopper's saved shipping
-address resolved into their cart.
+`POST /agent/session` derives identity from the consumer token. Without one it creates
+an anonymous visit. A caller-supplied consumer ID cannot grant access to a saved address.
 
 - Every session-scoped endpoint — turn, message, action, confirm, pay, limit, status, trust
   events, receipt, mandate chain — requires the session token minted for that session. Another
@@ -117,35 +112,24 @@ hosting requirements are in [`deployment-security.md`](deployment-security.md).
 | Sessions never expired | 12-hour lifetime, enforced on every session call |
 | Signing out ended every device's session | only the presented token is revoked |
 
-## Enforcement — why this should not drift again
+## Route checks
 
-New endpoints default to open. That is not hypothetical: staged-catalog preview/approve routes
-once arrived unauthenticated, and the now-removed `POST /pay/consent` duplicated confirmation
-without its human-presence check. Both were caught by reading, which does not scale.
+[The authorization tests](../tests/test_route_authorization.py) walk the mounted routers,
+including routes nested under `original_router`. Each handler must contain a recognized
+guard or have a documented exception in `PUBLIC_ROUTES`. Private merchant routes and
+routes containing a session ID have additional checks. The behavioral tests exercise
+access with missing, incorrect and cross-merchant credentials.
 
-`tests/test_route_authorization.py` walks every route the app exposes and fails the build if
-one has no credential check and is not on an explicit `PUBLIC_ROUTES` list with a written
-reason. Three further assertions narrow it: every `/merchant/{merchant_id}` route must use
-`assert_merchant`, every route naming a `{session_id}` must use `assert_session`, and the
-public list may not name a route that no longer exists. Adding an unguarded endpoint now
-fails CI rather than shipping quietly.
+Public endpoints include the service banner, health, onboarding, account creation,
+login, session creation, catalog template, store profiles and logos. The public catalog
+and image routes check publication state. Local API docs and one-click demo access are
+opt-in. Production startup refuses both options.
 
-One subtlety the walker has to handle: this FastAPI version wraps `include_router()` results,
-so the routes hang off `original_router` rather than the wrapper. Walking `app.routes` alone
-reports 6 routes instead of 40 and looks like it passed.
-
-### Currently public, deliberately
-
-`/` · `/health` · `POST /agent/session` (mints the session token) ·
-`POST /consumer/register` · `POST /consumer/login` · `POST /merchant/onboard` (all three create
-the credential) · `GET /catalog/search` and `GET /catalog/product/{sku}` (public storefront,
-`merchant_id` required and scoping). The demo-store credential route is public only when explicitly
-enabled. API docs are local/test-only by default. `POST /pay/authorize` is guarded by TAP signature
-verification rather than by one of the three credentials.
-
-The bank challenge, verification and token-status routes now require the session credential. A
-challenge is created only from an already-consented cart re-read from the database; request-body
-copies of the consumer, hash, amount, currency and merchant must match but are never authoritative.
+`POST /pay/authorize` requires a signed request. The issuer endpoints require the
+session token and read the confirmed cart from storage. A challenge locks after three
+incorrect codes. Payment checks the issuer token's session even if two sessions have
+identical cart contents. [Checkout regression tests](../tests/test_api_flow.py) cover
+these cases.
 
 ## Deployment hardening
 

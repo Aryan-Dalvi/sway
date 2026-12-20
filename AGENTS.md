@@ -1,16 +1,22 @@
-## Session start ritual (always, before anything else)
+# Working on Sway
 
-1. Read `docs/HANDOFF.md`, `git log -15`, and `docs/tasks.md`.
+Start with [README.md](README.md) for the product and [docs/run-sway.md](docs/run-sway.md)
+for setup. Check `git status` and recent commits before editing. Keep changes focused, commit
+working increments, and push verified changes to the configured remote.
 
-## Working rules
+## Project boundaries
 
-- Your outputs are **recommendations** — the team (especially the Y4) decides.
-- Commit every working increment. Push often; git is the sync fabric between all windows.
-- Secrets live only in local `.env` (names go in `.env.example`). The shared OpenAI API key is
-  passed through the team group chat — **never committed, never printed into docs**.
-- Never invent event facts — read `docs/event.md`. Judging criteria get pasted there when
-  announced; re-read before big prioritisation calls.
-- Time-box everything you propose; when planning, always state the current T+ and what the
-  timeline says should be happening now.
-- Use your plugins where they shine: browser for research, presentations/documents for demo
-  assets (slides, script) near the end. Track any $-credit API spend in `docs/HANDOFF.md`.
+- Resolve the merchant and shopper from their credentials. `m_mysa` is sample data.
+- Use the merchant's catalog for product facts. Keep pricing, consent, authorization and
+  order creation in deterministic code. See the [architecture](docs/architecture-flowchart.md)
+  and [API contracts](docs/contracts.md).
+- Keep secrets in a local, ignored `.env` or the hosting provider's secret store.
+  Document configuration names and safe defaults in `.env.example`.
+- Use synthetic data, `DEMO_MODE=1` and `PAYMENT_ADAPTER=simulator` for local checks.
+  Run `seed.reset` only against disposable databases. It replaces both database files.
+
+## Verification
+
+Follow [docs/testing.md](docs/testing.md) for backend, frontend and browser checks.
+Update the README and relevant guides when setup, routes or user-visible behavior change.
+Include the tests run and any remaining limitations in the change summary.

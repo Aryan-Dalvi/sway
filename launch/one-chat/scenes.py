@@ -593,7 +593,7 @@ def code_x(i):
 
 def transform(c, f, idx):
     # six dots glide on two interlaced arcs, compressed into a single verified status
-    # The last frame of verification remains at full scale for the handoff.
+    # Hold the last verification frame at full scale until the check mark appears.
     ground(c, "blue")
     if DIRECT:
         if idx < 1164:

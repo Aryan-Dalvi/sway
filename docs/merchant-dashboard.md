@@ -1,32 +1,20 @@
 # Merchant CRM dashboard
 
-Status: built. Reached at `/admin` once a merchant's agent is published; store setup moved to
-`/admin/setup`.
+After publication, `/admin` opens the [dashboard](screenshots/merchant-dashboard.png).
+Use **Store setup** to return to `/admin/setup` for branding, imports and storefront links.
 
-## Why it exists
+## Reading the dashboard
 
-Onboarding ends when the agent goes live, and at that moment the merchant's questions change.
-They stop asking "did my file upload" and start asking CRM questions: who is buying, what is
-selling, what needs attention today. Leaving them on the upload form answers none of those, so
-publishing now hands them a dashboard instead.
+| Tab | What to look for |
+|---|---|
+| Overview | Customers, revenue and orders compared with the preceding period, daily revenue, forecast and priority tasks |
+| Customers | Customer status, last basket, stated concern and value |
+| Products | Live listings, price, stock and product edits |
+| Tasks | Stock shortages, missing photos and checkouts needing attention |
+| Analytics | Conversion, average order value, repeat rate, lifetime spend and recoverable carts |
 
-## What it shows, and why those things
-
-The layout follows the CRM dashboard conventions NetSuite documents: five to seven reports (more
-than that stops being readable), a mix of backward-looking, in-the-moment and forward-looking
-figures, KPIs carrying a period-over-period comparison, and a task list that turns state into
-today's work.
-
-| Panel | What it is | NetSuite equivalent |
-|---|---|---|
-| Three KPI cards | Customers, revenue, orders for the window, each against the previous window of the same length | KPIs with comparison |
-| Revenue analytics | Daily takings as a dot column per day, plus a labelled forecast | Forecasted sales; revenue as a trend |
-| Priority tasks | Open work derived from live state, each with a real remainder | Tasks and appointments; alerts |
-| Manage customers | Per-customer rows with status, last basket, stated concern and value | Customer/lead list with drill-down |
-| Performance (Analytics tab) | Conversion, average order value, repeat rate, lifetime spend, recoverable carts | Lead conversion ratio, CLTV, retention |
-
-Tabs: **Overview · Customers · Products · Tasks · Analytics**. The window control (30/14/7 days)
-drives every figure on the page.
+The period control selects 7, 14 or 30 days. Historical measures such as lifetime spend
+still include earlier purchases.
 
 ### Where each number comes from
 
@@ -104,8 +92,7 @@ A fresh database has no trading history, so `seed/demo_history.py` writes 60 day
 Mysa Skin: sessions, signed mandates, server-priced carts, approved authorizations, orders and
 trust events, written exactly as the live code writes them. It is:
 
-- **Deterministic** — the same day plan, roster and baskets every time, so the numbers on stage
-  match the numbers in rehearsal.
+- **Deterministic** — the same daily totals, customers and baskets relative to each reset date.
 - **Inert** — historic sessions carry no session-token hash, so none can be resumed or spent
   against.
 - **Written once** — reseeding a store that already has orders is a no-op.
