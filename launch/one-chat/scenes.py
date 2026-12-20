@@ -458,12 +458,18 @@ def interlude(c, f):
         if t > 0.55:
             with clip(c, x, y, w, h, 37 + 110 * t):
                 ground(c, "skin", ease(f, 802, 816))
-                title(c, f, 801, LINES[790], 525 - q * 284, 99, DARK, 3, 874)
-                if 837 < f < 890:
-                    span = width("pay", 99, 500)
-                    z = out(f, 836, 855)
-                    x0 = 960 + width(LINES[790], 99, 500) / 2 - span + 25
-                    line(c, x0, 604, x0 + span * z, 604, 9, CORAL, 1 - q)
+                title(
+                    c,
+                    f,
+                    801,
+                    LINES[790],
+                    525 - q * 284,
+                    99,
+                    DARK,
+                    3,
+                    874,
+                    underline_last=(CORAL, out(f, 836, 855)),
+                )
         if q > 0:
             approval(c, f)
 

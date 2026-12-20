@@ -20,6 +20,12 @@ ffmpeg -v error -ss 22.733333 -i build/Sway-One-Chat.mp4 -frames:v 1 -pix_fmt rg
 
 The render folder is `build/`. The delivered local copies of the MP4 and thumbnail are in `outputs/one-chat/` at the repository root. The film sources are independent of the website build. Raw font and music files stay local. `prepare.py` downloads and verifies each public input by SHA-256, reusing previously verified files. Set `SWAY_MEDIA` consistently across the Python commands to use another folder.
 
+To reproduce the smaller MP4 for the repository, run the following from this folder after the final render. It preserves the original 60 fps timing and stereo track.
+
+```sh
+ffmpeg -i build/Sway-One-Chat.mp4 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -threads 4 -g 120 -c:a copy -movflags +faststart build/sway-web.mp4
+```
+
 ## Edit
 
 - [edit.json](edit.json) contains the headline copy, story beats and reading windows in 60 fps frames. Its start frames also identify the headlines in [scenes.py](scenes.py), where you can change the chat, product, UI states and motion.

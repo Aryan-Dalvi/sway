@@ -196,7 +196,7 @@ def avatar(c, x, y, r, a=1):
     txt(c, "S", x, y, 1.04 * r, FOREST, 0, a)
 
 
-def title(c, f, start, msg, y, sz, rgb, delay=5, end=None):
+def title(c, f, start, msg, y, sz, rgb, delay=5, end=None, *, underline_last=None):
     # Baseline kept across the line, including through the accented word.
     stop = 1 if end is None else 1 - ease(f, end, end + 10)
     if f < start or stop < 0.001:
@@ -209,11 +209,13 @@ def title(c, f, start, msg, y, sz, rgb, delay=5, end=None):
     _, bounds, em = run(msg, wt)
     for i, (part, w) in enumerate(zip(parts, spans)):
         t = out(f, start + i * delay, start + i * delay + 16)
+        left = xpos + (1 - t) * 26
+        baseline = y - bounds.centerY() * sz / em + 18 * (1 - t)
         txt(
             c,
             part,
-            xpos + (1 - t) * 26,
-            y - bounds.centerY() * sz / em + 18 * (1 - t),
+            left,
+            baseline,
             sz,
             rgb,
             wt,
@@ -222,6 +224,15 @@ def title(c, f, start, msg, y, sz, rgb, delay=5, end=None):
             base=True,
             blur=6 * (1 - t),
         )
+        if underline_last and i == len(parts) - 1:
+            ink, progress = underline_last
+            if progress > 0:
+                # Grow symmetrically about the rendered ink, allowing for the round caps.
+                cx = left + w / 2
+                cy = baseline + 0.55 * sz
+                stroke = 0.09 * sz
+                half = (w - stroke) * clamp(progress) / 2
+                line(c, cx - half, cy, cx + half, cy, stroke, ink, t * stop)
         xpos += w + space
 
 
