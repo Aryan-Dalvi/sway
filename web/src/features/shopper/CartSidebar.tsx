@@ -161,10 +161,13 @@ export function CartSidebar({
             <X size={14} className="decline-icon" />
             <strong>Declined: {decline.reason}</strong>
           </div>
-          <p>Cart total exceeds active session limit. Increase spending limit to checkout.</p>
-          <button type="button" className="cart-decline-cta" onClick={onOpenLimit}>
-            Change limit
-          </button>
+          {decline.decline_code === "AMOUNT_EXCEEDS_MANDATE" ? (
+            <button type="button" className="cart-decline-cta" onClick={onOpenLimit}>
+              Change limit
+            </button>
+          ) : (
+            <p>Review your cart and try checkout again.</p>
+          )}
         </div>
       ) : null}
 

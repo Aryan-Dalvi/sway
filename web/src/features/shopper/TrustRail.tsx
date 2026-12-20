@@ -9,6 +9,7 @@ export type JourneyStage =
   | "consented"
   | "bank"
   | "paid"
+  | "payment-declined"
   | "declined";
 
 type Props = {
@@ -28,6 +29,7 @@ const stepIndex: Record<JourneyStage, number> = {
   consented: 4,
   bank: 5,
   paid: 7,
+  "payment-declined": 6,
   declined: 2,
 };
 
@@ -47,7 +49,7 @@ export function TrustRail({
     ["Your confirmation", "Bound to this exact transaction"],
     ["Bank verification", "Cart-bound, single-use approval"],
     ["Agent verified", "TAP payer signature and nonce"],
-    ["Payment", "One idempotent authorization"],
+    ["Payment", stage === "payment-declined" ? "Payment was not authorized" : "One idempotent authorization"],
   ];
   const latestFailure = [...events].reverse().find((event) => event.status === "fail");
 
@@ -61,7 +63,7 @@ export function TrustRail({
       ) : null}
       <ol>
         {steps.map(([label, detail], position) => {
-          const failed = stage === "declined" && position === 2;
+          const failed = (stage === "declined" || stage === "payment-declined") && position === index;
           const complete = position < index && !failed;
           const active = position === index && stage !== "paid" && !failed;
           return (

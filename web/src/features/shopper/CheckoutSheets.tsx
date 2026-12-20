@@ -113,11 +113,11 @@ export function BankSheet({ amountCents, merchantName, busy, error, onBack, onVe
   return (
     <div className="sheet-backdrop bank-backdrop" role="presentation">
       <section className="bank-sheet" role="dialog" aria-modal="true" aria-labelledby="bank-title">
-        <button className="back-button" type="button" onClick={onBack}><ArrowLeft size={17} /> Return to preview</button>
+        <button className="back-button" type="button" onClick={onBack} disabled={busy}><ArrowLeft size={17} /> Return to preview</button>
         <div className="bank-brand"><span>◆</span> Meridian Bank · Visa Secure simulation</div>
         <CreditCard size={34} strokeWidth={1.4} />
         <h2 id="bank-title">Approve {money(amountCents)} at {merchantName}</h2>
-        <p>A six-digit verification code was sent to •••• 8821. It is bound to this cart and can be used once.</p>
+        <p>Enter the demo code below to approve this cart. No text message is sent.</p>
         <form onSubmit={submit}>
           <label htmlFor="bank-code">Verification code</label>
           <input

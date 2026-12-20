@@ -73,6 +73,55 @@ test("shopper completes discover, compare, consent, bank and payment", async ({ 
   expect(consoleErrors.filter((line) => !line.includes("409"))).toEqual([]);
 });
 
+test("a shopper can restart verification and place two separate orders in one visit", async ({ page }) => {
+  await page.setViewportSize({ width: 1584, height: 1024 });
+  await page.goto("/storefront?merchant=m_mysa");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Email").fill("demo@mysa.test");
+  await page.getByLabel("Password").fill("mysa-demo-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page.getByText("N. Shopper")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("N. Shopper")).toBeVisible();
+  await page.getByRole("textbox", { name: "Ask about skincare products" }).fill("A cleanser for dry skin");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  const confirm = page.getByRole("button", { name: /Confirm & pay/ });
+  const verify = page.getByRole("button", { name: "Verify and continue" });
+  const orders = new Set<string>();
+  for (let purchase = 0; purchase < 2; purchase++) {
+    await page.getByRole("button", { name: "Add to cart" }).first().click();
+    await page.getByRole("button", { name: /^Checkout · S\$/ }).click();
+    if (purchase === 0) await page.getByRole("button", { name: "Use this card" }).click();
+    await confirm.click();
+    if (purchase === 0) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await page.getByLabel("Verification code").fill("000000");
+        const response = page.waitForResponse("**/api/bank/verify");
+        await verify.click();
+        await response;
+      }
+      await expect(page.getByText(/Too many incorrect codes/)).toBeVisible();
+      await page.getByRole("button", { name: "Return to preview" }).click();
+      await expect(page.getByRole("heading", { name: "Confirm this exact purchase" })).toBeVisible();
+      await confirm.click();
+      await expect(page.getByText(/Too many incorrect codes/)).toHaveCount(0);
+    }
+    await page.getByLabel("Verification code").fill("492118");
+    const paid = page.waitForResponse("**/api/agent/pay");
+    await verify.click();
+    const response = await paid;
+    expect(response.ok()).toBeTruthy();
+    const { receipt } = await response.json();
+    await expect(page.locator(".receipt-card")).toContainText(receipt.order_id);
+    orders.add(receipt.order_id);
+  }
+  expect(orders.size).toBe(2);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("Browsing as guest")).toBeVisible();
+  await expect(page.locator(".receipt-card")).toHaveCount(0);
+});
+
 test("merchant onboarding and both deployment options render", async ({ page }) => {
   const consoleErrors: string[] = [];
   page.on("console", (message) => {

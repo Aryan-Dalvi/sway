@@ -134,7 +134,6 @@ export function ShopperApp() {
     accent_color: DEFAULT_MERCHANT_ACCENT,
     logo_url: null,
   });
-  const idempotencyKey = useRef(crypto.randomUUID());
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -175,8 +174,13 @@ export function ShopperApp() {
         body: JSON.stringify({ merchant_id: merchantId, category: "skincare", budget_cents: null }),
       },
     )
-      .then((payload) => {
+      .then(async (payload) => {
         if (!active) return;
+        // A refresh restores the account token, but starts a new shopping session.
+        const shopper = payload.anonymous ? null : await api<Account>("/consumer/me");
+        if (!active) return;
+        setAccount(shopper);
+        setReceiptEmail(shopper?.email ?? "");
         // Must be set before any other call: every session-scoped endpoint requires it.
         setSessionToken(payload.session_token);
         setSessionId(payload.session_id);
@@ -194,9 +198,15 @@ export function ShopperApp() {
   // than opening a new one, so a basket built as a guest survives reaching the till.
   const onAccountChange = useCallback(
     (next: Account | null) => {
+      if (!next) {
+        // Signing out must also end this tab's access to the previous shopper's session.
+        setSessionToken(null);
+        window.location.reload();
+        return;
+      }
       setAccount(next);
-      if (next?.email) setReceiptEmail((current) => current || next.email);
-      if (!next || !sessionId) return;
+      if (next.email) setReceiptEmail((current) => current || next.email);
+      if (!sessionId) return;
       api<{ anonymous: boolean }>(`/agent/session/${sessionId}/identity`, { method: "PUT" })
         .then((payload) => setAnonymous(payload.anonymous))
         .catch((requestError: Error) => setError(requestError.message));
@@ -391,6 +401,9 @@ export function ShopperApp() {
     setBusy(true);
     setError(null);
     setDecline(null);
+    setBankError(null);
+    setConsent(null);
+    setBankChallengeId(null);
     try {
       const response = await api<{ type: "cart"; data: CartPreview | (Decline & { status: "declined" }) }>("/agent/action", {
         method: "POST",
@@ -524,7 +537,7 @@ export function ShopperApp() {
   };
 
   const confirmCart = async () => {
-    if (!sessionId || !cart || busy) return;
+    if (!sessionId || !account || !cart || busy) return;
     // An emailed receipt is the shopper's own copy of what the agent did, so the address is
     // checked here rather than after the money has moved.
     const trimmedEmail = receiptEmail.trim();
@@ -550,7 +563,7 @@ export function ShopperApp() {
       const challenge = await api<{ challenge_id: string }>("/bank/challenge", {
         method: "POST",
         body: JSON.stringify({
-          consumer_id: account?.consumer_id ?? "usr_demo",
+          consumer_id: account.consumer_id,
           cart_hash: confirmed.cart_hash,
           amount_cents: confirmed.amount_cents,
           currency: confirmed.currency,
@@ -585,7 +598,8 @@ export function ShopperApp() {
       setStage("bank");
       const payment = await api<{ status: string; receipt?: Receipt; decline_code?: string; reason?: string }>("/agent/pay", {
         method: "POST",
-        idempotencyKey: idempotencyKey.current,
+        // Retries of one preview share a key. A new cart starts a separate purchase.
+        idempotencyKey: consent.cart_id,
         body: JSON.stringify({
           session_id: sessionId,
           cart_id: consent.cart_id,
@@ -596,7 +610,7 @@ export function ShopperApp() {
       });
       if (payment.status !== "approved" || !payment.receipt) {
         setDecline({ decline_code: payment.decline_code ?? "PAYMENT_DECLINED", reason: payment.reason ?? "The payment was not authorized." });
-        setStage("declined");
+        setStage("payment-declined");
       } else {
         setReceipt(payment.receipt);
         setBasket([]);
@@ -735,9 +749,13 @@ export function ShopperApp() {
                     <p>Not authorized</p>
                     <h2>{decline.reason}</h2>
                     <code>{decline.decline_code}</code>
-                    <span>The shopper was not asked, the bank was not contacted, and no order was created.</span>
+                    <span>{decline.decline_code === "AMOUNT_EXCEEDS_MANDATE"
+                      ? "Stopped before bank verification. Reduce your cart total or change your limit."
+                      : "No order was created. Review your cart before trying again."}</span>
                   </div>
-                  <button type="button" onClick={() => setLimitOpen(true)}>Change limit</button>
+                  {decline.decline_code === "AMOUNT_EXCEEDS_MANDATE" ? (
+                    <button type="button" onClick={() => setLimitOpen(true)}>Change limit</button>
+                  ) : null}
                 </section>
               ) : null}
 
@@ -889,7 +907,10 @@ export function ShopperApp() {
           merchantName={merchantTheme.name}
           busy={busy}
           error={bankError}
-          onBack={() => setBankOpen(false)}
+          onBack={() => {
+            setBankOpen(false);
+            void startCheckout();
+          }}
           onVerify={(code) => void verifyBank(code)}
         />
       ) : null}
