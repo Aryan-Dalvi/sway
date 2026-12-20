@@ -94,7 +94,7 @@ def build_consented_cart(client: TestClient, session_id: str) -> dict:
     return confirm_cart(client, session_id, cart_response.json()["data"])
 
 
-def issue_bank_token(client: TestClient, session_id: str, consent: dict) -> str:
+def issue_bank_challenge(client: TestClient, session_id: str, consent: dict) -> str:
     challenge_response = client.post(
         "/bank/challenge",
         json={
@@ -107,7 +107,11 @@ def issue_bank_token(client: TestClient, session_id: str, consent: dict) -> str:
         },
     )
     assert challenge_response.status_code == 200, challenge_response.text
-    challenge_id = challenge_response.json()["challenge_id"]
+    return challenge_response.json()["challenge_id"]
+
+
+def issue_bank_token(client: TestClient, session_id: str, consent: dict) -> str:
+    challenge_id = issue_bank_challenge(client, session_id, consent)
 
     wrong = client.post(
         "/bank/verify",
@@ -122,6 +126,21 @@ def issue_bank_token(client: TestClient, session_id: str, consent: dict) -> str:
     )
     assert approved.status_code == 200, approved.text
     return approved.json()["bank_token"]
+
+
+def test_third_incorrect_code_locks_the_challenge(client: TestClient) -> None:
+    session_id = create_session(client)
+    consent = build_consented_cart(client, session_id)["consent"]
+    challenge_id = issue_bank_challenge(client, session_id, consent)
+    verification = {"challenge_id": challenge_id, "session_id": session_id}
+    for remaining in (2, 1):
+        result = client.post("/bank/verify", json={**verification, "code": "000000"})
+        assert result.json()["attempts_remaining"] == remaining
+
+    for code in ("000000", "492118"):
+        result = client.post("/bank/verify", json={**verification, "code": code})
+        assert result.status_code == 429
+        assert result.json()["detail"]["error"]["code"] == "BANK_AUTH_DECLINED"
 
 
 def test_bank_challenge_uses_only_the_confirmed_session_context(client: TestClient) -> None:
@@ -191,8 +210,22 @@ def test_bank_challenge_uses_only_the_confirmed_session_context(client: TestClie
 
     hidden = client.get(f"/bank/token/{bank_token}?session_id={attacker_session}")
     assert hidden.status_code == 403
+    other = attacker_checkout["consent"]
+    payment = client.post(
+        "/agent/pay",
+        json={
+            "session_id": attacker_session,
+            "cart_id": other["cart_id"],
+            "payment_mandate_id": other["payment_mandate_id"],
+            "token_id": other["token_id"],
+            "bank_token": bank_token,
+        },
+    )
+    assert payment.json()["status"] == "declined"
+    assert payment.json()["order_created"] is False
     visible = client.get(f"/bank/token/{bank_token}?session_id={victim_session}")
     assert visible.status_code == 200
+    assert visible.json()["status"] == "issued"
 
 
 def test_discover_compare_consent_bank_tap_pay_and_idempotency(client: TestClient) -> None:

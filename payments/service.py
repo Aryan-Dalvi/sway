@@ -632,7 +632,7 @@ def verify_bank_challenge(challenge_id: str, code: str) -> dict[str, Any]:
         if not challenge:
             raise api_error(404, "BANK_AUTH_DECLINED", "The bank challenge was not found.")
         if challenge["attempts"] >= 3 or challenge["status"] == "locked":
-            raise api_error(429, "BANK_AUTH_DECLINED", "Too many incorrect verification attempts.")
+            return {"status": "declined", "decline_code": "BANK_AUTH_DECLINED", "attempts_remaining": 0}
         if challenge["status"] != "pending":
             raise api_error(409, "BANK_AUTH_DECLINED", "The bank challenge was already used.")
         if _is_expired(challenge["expires_at"]):
@@ -647,8 +647,6 @@ def verify_bank_challenge(challenge_id: str, code: str) -> dict[str, Any]:
                 "UPDATE challenges SET attempts=?, status=? WHERE challenge_id=?",
                 (attempts, status, challenge_id),
             )
-            if attempts >= 3:
-                raise api_error(429, "BANK_AUTH_DECLINED", "Too many incorrect verification attempts.")
             return {
                 "status": "declined",
                 "decline_code": "BANK_AUTH_DECLINED",
@@ -875,7 +873,7 @@ def authorize_payment(payload: dict[str, Any], idempotency_key: str) -> dict[str
         issuer_token = connection.execute(
             "SELECT * FROM issuer_tokens WHERE bank_token=?", (payload["bank_token"],)
         ).fetchone()
-    if not issuer_token:
+    if not issuer_token or issuer_token["session_id"] != payload["session_id"]:
         return {"status": "declined", "decline_code": "BANK_TOKEN_MISSING", "order_created": False}
     if issuer_token["status"] != "issued":
         return {"status": "declined", "decline_code": "BANK_TOKEN_REUSED", "order_created": False}

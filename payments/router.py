@@ -109,6 +109,12 @@ def bank_verify(
             "That bank challenge does not belong to this shopping session.",
         )
     response = verify_bank_challenge(body.challenge_id, body.code)
+    # Report a locked challenge only after the issuer transaction commits the last attempt.
+    if response.get("attempts_remaining") == 0:
+        raise api_error(
+            429, "BANK_AUTH_DECLINED",
+            "Too many incorrect codes. Return to the preview to start a new verification.",
+        )
     if response["status"] == "approved":
         record_trust(
             body.session_id,
