@@ -64,21 +64,23 @@ def build_routine(products: list[dict[str, Any]], skin_types: list[str]) -> list
         if step in usage:
             by_step.setdefault(step, []).append(product)
 
+    # The pack sets the sequence. Only steps with a match get a number.
+    ordered_steps = sorted(by_step, key=lambda step: usage[step]["order"])
     routine = []
-    for step, candidates in by_step.items():
+    for order, step in enumerate(ordered_steps[:MAX_ROUTINE_STEPS], start=1):
+        candidates = by_step[step]
         best = max(candidates, key=lambda product: _match_score(product, skin_types))
         routine.append(
             {
                 "step": step,
                 "label": usage[step]["label"],
-                "order": usage[step]["order"],
+                "order": order,
                 "when": usage[step]["when"],
                 "product": best,
                 "alternatives": len(candidates) - 1,
             }
         )
-    routine.sort(key=lambda entry: entry["order"])
-    return routine[:MAX_ROUTINE_STEPS]
+    return routine
 
 
 def deterministic_recommendation(

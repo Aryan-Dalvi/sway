@@ -8,6 +8,17 @@ import { expect, test } from "@playwright/test";
 
 const ASK = "Ask about skincare products";
 
+test("a sensitive skin routine numbers Cleanse and Moisturise as steps 1 and 2", async ({ page }) => {
+  await page.goto("/storefront?merchant=m_mysa");
+  await page.getByRole("textbox", { name: ASK }).fill("Recommend a full skincare routine for sensitive skin");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  const steps = page.locator(".routine-steps");
+  await expect(steps.locator(".routine-head strong")).toHaveText(["Cleanse", "Moisturise"]);
+  await expect(steps.locator(".routine-order")).toHaveText(["1", "2"]);
+  await expect(page.locator(".routine-gap")).toContainText("Treat, Protect");
+});
+
 test("asking to compare in the chat brings up the comparison table", async ({ page }) => {
   const consoleErrors: string[] = [];
   page.on("console", (message) => {

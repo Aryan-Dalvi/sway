@@ -110,6 +110,10 @@ branding, `consumer_id`, `anonymous`, `intent_mandate_id`, `category_pack_id`, `
 `safety_boundary`, `category_table`, `product_cards`, `routine` and `comparison`.
 A turn can contain several events. Read the payload from each event's `data` field.
 
+In a `routine` event, `steps[].order` starts at 1 and increases by 1 for each recommended
+step in application order. Steps without a match appear separately in `missing_steps`.
+For example, if only Cleanse and Moisturise match, their numbers are 1 and 2.
+
 | Action | Additional fields | Result type |
 | --- | --- | --- |
 | `search` | `text` | `events` |

@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent.guardian import validate_recommendation
+from agent.recommender import build_routine
 from app.db import connect, init_databases
 from app.errors import api_error
 from app.main import app
@@ -476,6 +477,21 @@ def test_choosing_a_second_product_adds_to_the_same_cart(client: TestClient) -> 
     assert len(approved.json()["receipt"]["items"]) == 2
 
 
+@pytest.mark.parametrize(
+    "steps",
+    [
+        ["cleanser", "serum", "moisturiser", "sunscreen"],
+        ["cleanser", "moisturiser"],
+        ["serum", "sunscreen"],
+        ["moisturiser"],
+    ],
+)
+def test_routine_numbers_only_recommended_steps_in_application_order(steps: list[str]) -> None:
+    products = [{"attributes": {"routine_step": step}} for step in reversed(steps)]
+    routine = build_routine(products, skin_types=[])
+    assert [(entry["order"], entry["step"]) for entry in routine] == list(enumerate(steps, 1))
+
+
 def test_routine_plan_is_ordered_and_grounded_without_a_model(client: TestClient) -> None:
     session_id = create_session(client)
     response = client.post(
@@ -494,7 +510,7 @@ def test_routine_plan_is_ordered_and_grounded_without_a_model(client: TestClient
     assert routine["phrasing_source"] == "deterministic_plan"
 
     orders = [step["order"] for step in routine["steps"]]
-    assert orders == sorted(orders), "routine steps must be in pack order"
+    assert orders == list(range(1, len(routine["steps"]) + 1))
     assert len({step["step"] for step in routine["steps"]}) == len(routine["steps"])
 
     with connect() as connection:
