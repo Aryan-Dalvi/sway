@@ -71,7 +71,7 @@ If you see `localhost` or `127.0.0.1` in the link or script, it’s for local te
 - **Shopping assistant.** Ask about ingredients and skin types, or compare up to three products using the store’s prices, ratings and availability.
 - **Routines.** Get a morning and evening plan. Sway numbers the recommended steps from 1 and lists any steps without a matching product separately.
 - **Checkout.** Set a spending limit, review the exact cart and delivery address, and approve the total. Verification and the receipt stay in the conversation.
-- **Catalog management.** Review [catalog imports](docs/catalog-ingestion.md#the-catalog-template) before publishing. To add photos to live products, upload a ZIP with filenames matching product names or SKUs.
+- **Catalog management.** Review [catalog imports](docs/catalog-ingestion.md#the-catalog-template) before publishing. Compare the [Sigi Skin sample workbooks](docs/catalog-ingestion.md#sample-workbooks) to see how to organize product data. To add photos to live products, upload a ZIP with filenames matching product names or SKUs.
 - [**Merchant dashboard**](docs/screenshots/merchant-dashboard.png). Track revenue, orders and customers. See which products need restocking and which checkouts failed.
 
 ## For developers

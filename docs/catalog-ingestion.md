@@ -16,9 +16,10 @@ Formula-like cell content is retained as raw evidence but quarantined for mercha
 
 ## XLSX workbook contract
 
-The distributable template is `skincare-catalog-template.xlsx`. The importer automatically selects
-the single worksheet whose header row best matches catalog fields; the recommended sheet name is
-`Products`. Row 1 is the header row and each following non-empty row is one product.
+In **Your catalog**, select **Download the Excel template** to generate the current
+`skincare-catalog-template.xlsx`. The importer selects the worksheet whose header row
+best matches the catalog fields. Use `Products` as the sheet name, put the headers in
+row 1 and enter one product per row below them.
 
 Required fields:
 
@@ -152,8 +153,8 @@ taxonomy version, model/prompt provenance, and publication result remain auditab
 
 ## Sample workbooks
 
-The [import example](../outputs/01a04c55-25c7-7382-9ab7-43cc8b274ec6/sigi-skin-unclean-catalog.xlsx)
-uses inconsistent headings and formats. Compare it with the
-[normalized reference](../outputs/01a04c55-25c7-7382-9ab7-43cc8b274ec6/sigi-skin-clean-control.xlsx)
-to review how the same products can be represented. The workbooks include source notes
-and synthetic stock counts. For a new upload, use the current template from **Your catalog**.
+Both Sigi Skin workbooks contain the same eight products, source notes and synthetic
+stock counts. Compare the [original catalog](../examples/catalog/sigi-skin-unclean-catalog.xlsx)
+with the [normalized reference](../examples/catalog/sigi-skin-clean-control.xlsx) to see how
+inconsistent headings and formats can be standardized. For your own store, start with
+the [current template](#the-catalog-template).
